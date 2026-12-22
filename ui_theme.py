@@ -404,33 +404,62 @@ def apply_theme_css(mode: str = "light"):
             color: var(--yp-text) !important;
         }}
 
-        /* Tema seçici (segmented control) */
+        /* Premium simge tema seçici (Apple / Linear hap kapsül) */
         [data-testid="stButtonGroup"] {{
+            display: flex;
             justify-content: flex-end;
         }}
-        [data-testid="stButtonGroup"] button {{
-            background-color: var(--yp-surface) !important;
-            color: var(--yp-muted) !important;
-            border-color: var(--yp-border) !important;
-            padding: 4px 12px !important;
+        [data-testid="stButtonGroup"] > div {{
+            display: inline-flex !important;
+            width: auto !important;
+            background-color: var(--yp-glass) !important;
+            border: 1px solid var(--yp-border-strong) !important;
+            border-radius: 999px !important;
+            padding: 3px !important;
+            gap: 2px !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
         }}
-        [data-testid="stButtonGroup"] button p {{
+        [data-testid="stButtonGroup"] button {{
+            width: 36px !important;
+            min-width: 36px !important;
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 !important;
+            border: none !important;
+            border-radius: 999px !important;
+            background-color: transparent !important;
             color: var(--yp-muted) !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }}
+        [data-testid="stButtonGroup"] button:hover {{
+            color: var(--yp-text) !important;
+            background-color: {t["bar_bg"]} !important;
+        }}
+        [data-testid="stButtonGroup"] button p,
+        [data-testid="stButtonGroup"] button span {{
+            color: var(--yp-muted) !important;
+            font-size: 18px !important;
+            line-height: 1 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }}
         [data-testid="stButtonGroup"] button[aria-checked="true"],
         [data-testid="stButtonGroup"] button[aria-pressed="true"],
         [data-testid="stButtonGroup"] button[data-testid*="Active"] {{
             background-color: var(--yp-accent) !important;
-            border-color: var(--yp-accent) !important;
             color: #FFFFFF !important;
         }}
         [data-testid="stButtonGroup"] button[aria-checked="true"] p,
+        [data-testid="stButtonGroup"] button[aria-checked="true"] span,
         [data-testid="stButtonGroup"] button[aria-pressed="true"] p,
-        [data-testid="stButtonGroup"] button[data-testid*="Active"] p {{
+        [data-testid="stButtonGroup"] button[aria-pressed="true"] span,
+        [data-testid="stButtonGroup"] button[data-testid*="Active"] p,
+        [data-testid="stButtonGroup"] button[data-testid*="Active"] span {{
             color: #FFFFFF !important;
-            font-weight: 600 !important;
         }}
 
         /* Yerel st.container(border=True) — hafif buzlu cam kart yüzeyi */
@@ -1204,13 +1233,14 @@ def setup_page_and_theme() -> dict:
     with hdr_right:
         chosen = st.segmented_control(
             "Tema",
-            options=["Açık", "Koyu"],
-            default="Açık" if st.session_state["theme_mode"] == "light" else "Koyu",
+            options=["light", "dark"],
+            default=st.session_state["theme_mode"],
+            format_func=lambda m: ":material/light_mode:" if m == "light" else ":material/dark_mode:",
             label_visibility="collapsed",
             key="theme_selector",
         )
         if chosen is not None:
-            st.session_state["theme_mode"] = "dark" if chosen == "Koyu" else "light"
+            st.session_state["theme_mode"] = chosen
 
     mode = st.session_state["theme_mode"]
     theme = get_theme(mode)

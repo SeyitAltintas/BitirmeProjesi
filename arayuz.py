@@ -656,5 +656,3 @@ with tab_model:
         st.cache_resource.clear()
         st.cache_data.clear()
         st.rerun()
-
-ui.render_footer()
