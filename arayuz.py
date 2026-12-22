@@ -36,10 +36,21 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-from ui_theme import (
-    ACCENT, MUTED, LINE, NEG,
-    PLOT_LAYOUT, apply_custom_css, render_header, card, chip
-)
+try:
+    from ui_theme import (
+        ACCENT, MUTED, LINE, NEG, PRIMARY, WARN, PURPLE,
+        CHART_BLUE, CHART_INDIGO, CHART_MUTED,
+        PLOT_LAYOUT, apply_custom_css, render_hero_header, step_banner, card, chip
+    )
+except ImportError:
+    import importlib
+    import ui_theme
+    importlib.reload(ui_theme)
+    from ui_theme import (
+        ACCENT, MUTED, LINE, NEG, PRIMARY, WARN, PURPLE,
+        CHART_BLUE, CHART_INDIGO, CHART_MUTED,
+        PLOT_LAYOUT, apply_custom_css, render_hero_header, step_banner, card, chip
+    )
 
 apply_custom_css()
 
@@ -256,7 +267,7 @@ RESCUE_CATALOG = [
 # ==============================================================================
 # 5. BAŞLIK
 # ==============================================================================
-render_header()
+render_hero_header()
 
 if not models['loaded']:
     st.error(f"Model uyarısı: {models.get('error', 'Yüklenemedi')}")
@@ -273,8 +284,8 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # SEKME 1: GÜNLÜK TAHMİN
 # ==============================================================================
 with tab1:
-    st.markdown("#### 📋 1. Aşama: Mutfak Operasyonel Koşulları")
-    st.caption("Aşçı yalnızca tarihi, menüyü ve hava durumunu seçer; yapay zeka beklenen talebi ve ideal pişirme miktarını otomatik hesaplar.")
+    step_banner(1, "1. Aşama: Mutfak Operasyonel Koşulları & AI Talep",
+                "Tarih, menü ve hava durumu şartlarına göre yapay zeka beklenen tüketimi ve emniyetli pişirme miktarını hesaplar.")
 
     col_in1, col_in2 = st.columns(2)
 
@@ -328,13 +339,12 @@ with tab1:
     st.write("")
     c_proj1, c_proj2 = st.columns([1, 2])
     with c_proj1:
-        st.markdown(card("🤖 Yapay Zeka Talep Tahmini", f"{auto_dem:.1f} kg", "Menü, takvim ve hava şartlarına göre"), unsafe_allow_html=True)
+        st.markdown(card("AI Talep Tahmini", f"{auto_dem:.1f} kg", "Menü, takvim ve hava şartlarına göre", icon="🤖", border="accent"), unsafe_allow_html=True)
     with c_proj2:
         st.info(f"💡 **Newsvendor Üretim Tavsiyesi:** Eksik yemek çıkarma maliyeti (75 ₺/kg) fazla yemek maliyetinden (35 ₺/kg) daha ağır kabul edildiğinden; öğrenci mağduriyetini önlemek amacıyla **%{75/(75+35)*100:.1f}** kritik hizmet hedefiyle **{rec_purchase:.1f} kg** pişirilmesi önerilir.")
 
-    st.write("")
-    st.markdown("#### 🍳 2. Aşama: Mutfak Üretim Kararı & İsraf Analizi")
-    st.caption("Yapay zekanın talep tahmini ve pişirme tavsiyesi varsayılan olarak gelir; dilediğiniz gibi güncelleyebilirsiniz.")
+    step_banner(2, "2. Aşama: Mutfak Üretim Kararı & İsraf Risk Analizi",
+                "Tavsiye edilen pişirme miktarını onaylayın veya mutfak planınıza göre güncelleyerek karar destek analizini başlatın.")
 
     col_q1, col_q2 = st.columns(2)
     with col_q1:
@@ -425,14 +435,14 @@ with tab1:
         c1, c2, c3, c4 = st.columns(4)
         ratio = (res['waste'] / res['purchase'] * 100) if res['purchase'] > 0 else 0
         c1.markdown(card("Tahmini İsraf", f"{res['waste']:.1f} kg",
-                         f"Üretimin %{ratio:.1f}'i"), unsafe_allow_html=True)
+                         f"Üretimin %{ratio:.1f}'i", icon="🗑️", border="neg"), unsafe_allow_html=True)
         c2.markdown(card("P50 Medyan İsraf", f"{res['p50']:.1f} kg",
-                         "%50 ihtimalle aşılmaz (taahhüt)"), unsafe_allow_html=True)
+                         "%50 ihtimalle aşılmaz (taahhüt)", icon="🛡️", border="primary"), unsafe_allow_html=True)
         c3.markdown(card("P90 Emniyet Sınırı", f"{res['p90']:.1f} kg",
-                         "Kurtarma kapasitesi tavanı"), unsafe_allow_html=True)
+                         "Kurtarma kapasitesi tavanı", icon="⚠️", border="warn"), unsafe_allow_html=True)
         prob_pct = res['proba'].get(res['reason'], 0) * 100
         c4.markdown(card("Ana İsraf Nedeni", REASON_TR.get(res['reason'], res['reason']),
-                         f"Olasılık %{prob_pct:.1f}", color=ACCENT), unsafe_allow_html=True)
+                         f"Olasılık %{prob_pct:.1f}", icon="🎯", border="purple"), unsafe_allow_html=True)
 
         st.write("")
         col_c1, col_c2 = st.columns(2)
@@ -449,7 +459,7 @@ with tab1:
             fig_b = go.Figure(go.Bar(
                 x=["Yapay Zeka Talebi", "Planlanan Üretim", "Tahmini İsraf", "P90 Risk"],
                 y=[res['demand'], res['purchase'], res['waste'], res['p90']],
-                marker_color=["#4b5563", "#2563eb", ACCENT, NEG]
+                marker_color=[CHART_MUTED, PRIMARY, ACCENT, NEG]
             ))
             fig_b.update_layout(title="Üretim, Talep ve İsraf Dengesi (kg)", **PLOT_LAYOUT)
             st.plotly_chart(fig_b, width='stretch')
@@ -493,9 +503,9 @@ with tab2:
 
     critical_ratio = c_under / (c_under + c_over)
     m1, m2, m3 = st.columns(3)
-    m1.metric("Cₒ", f"{c_over:.2f} ₺/kg")
-    m2.metric("Cᵤ", f"{c_under:.2f} ₺/kg")
-    m3.metric("Kritik oran  Cᵤ / (Cᵤ + Cₒ)", f"%{critical_ratio*100:.1f}")
+    m1.markdown(card("Fazla Üretim Maliyeti (Cₒ)", f"{c_over:.2f} ₺/kg", "Hammadde ve bertaraf bedeli", icon="📦", border="primary"), unsafe_allow_html=True)
+    m2.markdown(card("Eksik Üretim Maliyeti (Cᵤ)", f"{c_under:.2f} ₺/kg", "Öğrenci memnuniyetsizliği & ikame", icon="⚠️", border="neg"), unsafe_allow_html=True)
+    m3.markdown(card("Kritik Hizmet Oranı", f"%{critical_ratio*100:.1f}", "Hedeflenen hizmet seviyesi", icon="🎯", border="accent"), unsafe_allow_html=True)
 
     mean_dem = float(expected_demand)
     std_dem = mean_dem * 0.12
@@ -522,13 +532,13 @@ with tab2:
         cost_df, x="Üretim miktarı (kg)",
         y=["Toplam beklenen maliyet", "Fazla üretim kaybı", "Eksik üretim kaybı"],
         title=f"Maliyet eğrisi — optimum üretim: {opt_q:.1f} kg",
-        color_discrete_map={"Toplam beklenen maliyet": "#111827",
-                            "Fazla üretim kaybı": "#9ca3af",
+        color_discrete_map={"Toplam beklenen maliyet": CHART_BLUE,
+                            "Fazla üretim kaybı": CHART_MUTED,
                             "Eksik üretim kaybı": NEG}
     )
     fig_cost.add_vline(x=opt_q, line_dash="dash", line_color=ACCENT,
                        annotation_text=f"Optimum {opt_q:.1f} kg")
-    fig_cost.add_vline(x=mean_dem, line_dash="dot", line_color="#9ca3af",
+    fig_cost.add_vline(x=mean_dem, line_dash="dot", line_color=CHART_MUTED,
                        annotation_text=f"Ort. talep {mean_dem:.0f} kg", annotation_position="bottom")
     fig_cost.update_layout(**{**PLOT_LAYOUT, "height": 380}, legend_title_text="")
     st.plotly_chart(fig_cost, width='stretch')
@@ -564,9 +574,9 @@ with tab4:
     st.markdown("#### Veri analitiği ve üretim modeli başarımı")
     if dataset_df is not None:
         e1, e2, e3 = st.columns(3)
-        e1.metric("Toplam kayıt", f"{len(dataset_df):,}")
-        e2.metric("Sıfır israf oranı", f"%{(dataset_df['Waste_Quantity'] == 0).mean()*100:.1f}")
-        e3.metric("Ortalama günlük israf", f"{dataset_df['Waste_Quantity'].mean():.2f} kg")
+        e1.markdown(card("Toplam Kayıt", f"{len(dataset_df):,}", "Eğitim ve test havuzu", icon="📁", border="primary"), unsafe_allow_html=True)
+        e2.markdown(card("Sıfır İsraf Oranı", f"%{(dataset_df['Waste_Quantity'] == 0).mean()*100:.1f}", "Sıfır atıkla kapanan günler", icon="✨", border="accent"), unsafe_allow_html=True)
+        e3.markdown(card("Ortalama Günlük İsraf", f"{dataset_df['Waste_Quantity'].mean():.2f} kg", "Tüm kategoriler ortalaması", icon="⚖️", border="warn"), unsafe_allow_html=True)
 
         g1, g2 = st.columns(2)
         with g1:
@@ -627,7 +637,7 @@ with tab5:
                 st.plotly_chart(fig_dm, width='stretch')
             with d_col2:
                 fig_dr = px.bar(dem_comp[dem_comp['R² Skoru'] > 0], x="Model", y="R² Skoru", text="R² Skoru",
-                                title="Talep Açıklanan Varyans (R² - yüksek iyi)", color_discrete_sequence=["#4b5563"])
+                                title="Talep Açıklanan Varyans (R² - yüksek iyi)", color_discrete_sequence=[CHART_INDIGO])
                 fig_dr.update_layout(**PLOT_LAYOUT)
                 st.plotly_chart(fig_dr, width='stretch')
         else:
@@ -644,10 +654,10 @@ with tab5:
             best_mae = comp.loc[comp['MAE (kg)'].idxmin(), 'Model']
             best_r2 = comp.loc[comp['R² Skoru'].idxmax(), 'Model']
             b1, b2, b3 = st.columns(3)
-            b1.markdown(card("En Düşük İsraf MAE", best_mae, f"{comp['MAE (kg)'].min():.3f} kg"), unsafe_allow_html=True)
-            b2.markdown(card("En Yüksek R²", best_r2, f"{comp['R² Skoru'].max():.3f}"), unsafe_allow_html=True)
+            b1.markdown(card("En Düşük İsraf MAE", best_mae, f"{comp['MAE (kg)'].min():.3f} kg", icon="🏆", border="accent"), unsafe_allow_html=True)
+            b2.markdown(card("En Yüksek R²", best_r2, f"{comp['R² Skoru'].max():.3f}", icon="📈", border="primary"), unsafe_allow_html=True)
             fastest = comp.loc[comp['Eğitim Süresi (s)'].idxmin(), 'Model']
-            b3.markdown(card("En Hızlı Eğitim", fastest, f"{comp['Eğitim Süresi (s)'].min():.2f} sn"), unsafe_allow_html=True)
+            b3.markdown(card("En Hızlı Eğitim", fastest, f"{comp['Eğitim Süresi (s)'].min():.2f} sn", icon="⚡", border="purple"), unsafe_allow_html=True)
 
             h1, h2 = st.columns(2)
             with h1:
@@ -657,7 +667,7 @@ with tab5:
                 st.plotly_chart(fm, width='stretch')
             with h2:
                 fr = px.bar(comp[comp['R² Skoru'] > 0], x="Model", y="R² Skoru", text="R² Skoru",
-                            title="İsraf Tahmini R² Başarımı", color_discrete_sequence=["#4b5563"])
+                            title="İsraf Tahmini R² Başarımı", color_discrete_sequence=[CHART_INDIGO])
                 fr.update_layout(**PLOT_LAYOUT)
                 st.plotly_chart(fr, width='stretch')
 
