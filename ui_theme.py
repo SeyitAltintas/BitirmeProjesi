@@ -111,6 +111,34 @@ def get_plot_layout(theme: dict, height: int = 300, orientation: str = "h") -> d
 # ==============================================================================
 def apply_theme_css(mode: str = "light"):
     t = get_theme(mode)
+    if mode == "dark":
+        contour_stroke = "%2338A177"
+        contour_op = "0.14"
+        glow_top = "rgba(56, 161, 119, 0.16)"
+        glow_br = "rgba(224, 108, 88, 0.06)"
+        glass_surface = "rgba(24, 32, 27, 0.74)"
+        glass_bg = "rgba(17, 22, 19, 0.72)"
+    else:
+        contour_stroke = "%231F6F50"
+        contour_op = "0.11"
+        glow_top = "rgba(31, 111, 80, 0.10)"
+        glow_br = "rgba(180, 67, 47, 0.045)"
+        glass_surface = "rgba(245, 246, 244, 0.78)"
+        glass_bg = "rgba(255, 255, 255, 0.76)"
+
+    # Sürdürülebilirlik / Yeşil Kampüs temasına uygun tam kesintisiz (seamless) topografik kontur SVG deseni
+    contour_svg = (
+        f"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E"
+        f"%3Cg fill='none' stroke='{contour_stroke}' stroke-width='1.15' stroke-opacity='{contour_op}'%3E"
+        f"%3Cpath d='M0 40 C 120 0, 360 80, 480 40'/%3E"
+        f"%3Cpath d='M0 120 C 120 80, 360 160, 480 120'/%3E"
+        f"%3Cpath d='M0 200 C 120 160, 360 240, 480 200'/%3E"
+        f"%3Cpath d='M0 280 C 120 240, 360 320, 480 280'/%3E"
+        f"%3Cpath d='M0 360 C 120 320, 360 400, 480 360'/%3E"
+        f"%3Cpath d='M0 440 C 120 400, 360 480, 480 440'/%3E"
+        f"%3C/g%3E%3C/svg%3E"
+    )
+
     css = f"""
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&subset=latin-ext&display=swap');
@@ -118,6 +146,8 @@ def apply_theme_css(mode: str = "light"):
         :root {{
             --yp-bg: {t["bg"]};
             --yp-surface: {t["surface"]};
+            --yp-glass: {glass_surface};
+            --yp-glass-bg: {glass_bg};
             --yp-text: {t["text"]};
             --yp-muted: {t["muted"]};
             --yp-accent: {t["accent"]};
@@ -130,7 +160,7 @@ def apply_theme_css(mode: str = "light"):
             --primary-color: {t["accent"]};
         }}
 
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {{
+        html, body, [data-testid="stApp"] {{
             background-color: var(--yp-bg) !important;
             color: var(--yp-text) !important;
             font-family: {FONT_STACK} !important;
@@ -139,9 +169,23 @@ def apply_theme_css(mode: str = "light"):
             -webkit-font-smoothing: antialiased;
         }}
 
-        /* Üst Streamlit barını sadeleştir (Deploy yazısını gizle, ferah üst alan) */
-        [data-testid="stHeader"] {{
+        /* Arka plan: Organik topografik kontur çizgileri + yumuşak atmosfer ışığı */
+        [data-testid="stAppViewContainer"] {{
             background-color: var(--yp-bg) !important;
+            background-image:
+                radial-gradient(ellipse 72% 45% at 50% -8%, {glow_top}, transparent 70%),
+                radial-gradient(ellipse 45% 40% at 92% 96%, {glow_br}, transparent 70%),
+                url("{contour_svg}") !important;
+            background-size: 100% 100%, 100% 100%, 480px 480px !important;
+            background-position: top center, bottom right, 0 0 !important;
+            background-attachment: fixed !important;
+            color: var(--yp-text) !important;
+            font-family: {FONT_STACK} !important;
+        }}
+
+        /* Üst Streamlit barını sadeleştir (Deploy yazısını gizle, arka plan kesintisiz aksın) */
+        [data-testid="stHeader"] {{
+            background-color: transparent !important;
             height: 40px !important;
         }}
         [data-testid="stToolbar"] [data-testid="stAppDeployButton"] {{
@@ -389,11 +433,13 @@ def apply_theme_css(mode: str = "light"):
             font-weight: 600 !important;
         }}
 
-        /* Yerel st.container(border=True) — rafine kart yüzeyi */
+        /* Yerel st.container(border=True) — hafif buzlu cam kart yüzeyi */
         [data-testid="stVerticalBlockBorderWrapper"] {{
             border-color: var(--yp-border) !important;
             border-radius: 14px !important;
-            background-color: var(--yp-surface) !important;
+            background-color: var(--yp-glass) !important;
+            backdrop-filter: blur(12px) saturate(115%) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(115%) !important;
             padding: 4px !important;
         }}
 
@@ -590,7 +636,9 @@ def apply_theme_css(mode: str = "light"):
             align-items: center;
         }}
         .yp-stat {{
-            background-color: var(--yp-surface);
+            background-color: var(--yp-glass);
+            backdrop-filter: blur(12px) saturate(115%);
+            -webkit-backdrop-filter: blur(12px) saturate(115%);
             border: 1px solid var(--yp-border);
             border-radius: 12px;
             padding: 18px 20px;
@@ -752,6 +800,178 @@ def apply_theme_css(mode: str = "light"):
             flex-wrap: wrap;
             gap: 8px;
         }}
+
+        /* --- SAKİN MİKRO-ANİMASYONLAR & İLLÜSTRASYON ÇERÇEVELERİ --- */
+        @keyframes yp-fade-up {{
+            from {{ opacity: 0; transform: translateY(8px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
+        }}
+        @keyframes yp-bar-grow {{
+            from {{ transform: scaleX(0); }}
+            to {{ transform: scaleX(1); }}
+        }}
+        @keyframes yp-icon-pop {{
+            from {{ opacity: 0; transform: scale(0.92); }}
+            to {{ opacity: 1; transform: scale(1); }}
+        }}
+        @keyframes yp-pulse {{
+            0%, 100% {{ opacity: 1; transform: scale(1); }}
+            50% {{ opacity: 0.35; transform: scale(0.85); }}
+        }}
+        @keyframes yp-steam {{
+            0% {{ opacity: 0; transform: translateY(3px); }}
+            45% {{ opacity: 0.85; }}
+            100% {{ opacity: 0; transform: translateY(-4px); }}
+        }}
+
+        .yp-hero-main {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin: 6px 0 16px 0;
+        }}
+        .yp-hero-main .yp-hero-num {{
+            margin: 0;
+        }}
+        .yp-menu-art {{
+            width: 84px;
+            height: 84px;
+            flex-shrink: 0;
+            border-radius: 16px;
+            background-color: var(--yp-bg);
+            border: 1px solid var(--yp-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: yp-icon-pop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: border-color 0.18s ease;
+        }}
+        .yp-menu-art:hover {{
+            border-color: var(--yp-border-strong);
+        }}
+        .yp-steam-1 {{ animation: yp-steam 2.6s ease-in-out infinite; }}
+        .yp-steam-2 {{ animation: yp-steam 2.6s ease-in-out 0.6s infinite; }}
+        .yp-steam-3 {{ animation: yp-steam 2.6s ease-in-out 1.2s infinite; }}
+
+        .yp-pulse-dot {{
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background-color: var(--yp-accent);
+            margin-right: 6px;
+            vertical-align: middle;
+            animation: yp-pulse 2.4s ease-in-out infinite;
+        }}
+
+        .yp-seg-demand, .yp-seg-surplus {{
+            transform-origin: left center;
+            animation: yp-bar-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }}
+        .yp-seg-waste-overlay {{
+            transform-origin: right center;
+            animation: yp-bar-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+        }}
+
+        .yp-stat {{
+            transition: border-color 0.18s ease;
+            animation: yp-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }}
+        .yp-stat:hover {{
+            border-color: var(--yp-border-strong);
+        }}
+        .yp-delay-1 {{ animation-delay: 0.06s; }}
+        .yp-delay-2 {{ animation-delay: 0.12s; }}
+        .yp-delay-3 {{ animation-delay: 0.18s; }}
+
+        .yp-rescue-icon {{
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background-color: var(--yp-bg);
+            border: 1px solid var(--yp-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--yp-accent);
+        }}
+        .yp-meta-chip {{
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }}
+
+        /* --- MİKRO ETKİLEŞİM CİLASI --- */
+        @keyframes yp-tab-in {{
+            from {{ opacity: 0; transform: translateY(4px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
+        }}
+        [role="tabpanel"] {{
+            animation: yp-tab-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            transition: border-color 0.18s ease;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:hover {{
+            border-color: var(--yp-border-strong) !important;
+        }}
+        [data-testid="stSelectbox"] [role="group"],
+        [data-testid="stDateInputField"],
+        [data-testid="stNumberInputContainer"] {{
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }}
+        [data-testid="stSelectbox"] [role="group"]:focus-within,
+        [data-testid="stDateInputField"]:focus-within,
+        [data-testid="stNumberInputContainer"]:focus-within {{
+            border-color: var(--yp-accent) !important;
+            box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
+        }}
+        [data-testid="stBaseButton-primary"],
+        [data-testid="stBaseButton-secondary"],
+        [data-testid="stButtonGroup"] button {{
+            transition: transform 0.12s ease, opacity 0.16s ease, border-color 0.16s ease, background-color 0.16s ease !important;
+        }}
+        [data-testid="stBaseButton-primary"]:hover {{
+            opacity: 0.92 !important;
+        }}
+        [data-testid="stBaseButton-primary"]:active,
+        [data-testid="stBaseButton-secondary"]:active,
+        [data-testid="stButtonGroup"] button:active {{
+            transform: scale(0.985) !important;
+        }}
+        [data-testid="stBaseButton-secondary"]:hover {{
+            border-color: var(--yp-accent) !important;
+        }}
+        [data-baseweb="tab"] {{
+            transition: color 0.16s ease !important;
+        }}
+        [data-baseweb="tab"]:hover {{
+            color: var(--yp-text) !important;
+        }}
+        .yp-balance-track {{
+            cursor: default;
+            transition: filter 0.18s ease;
+        }}
+        .yp-balance-track:hover .yp-seg-demand,
+        .yp-balance-track:hover .yp-seg-waste-overlay {{
+            filter: brightness(1.08);
+        }}
+        .yp-rescue-row {{
+            transition: background-color 0.16s ease;
+            border-radius: 8px;
+        }}
+        .yp-rescue-row:hover {{
+            background-color: var(--yp-bg);
+        }}
+
+        @media (prefers-reduced-motion: reduce) {{
+            *, *::before, *::after {{
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }}
+        }}
         .yp-table-wrap {{
             width: 100%;
             overflow-x: auto;
@@ -814,12 +1034,13 @@ def apply_theme_css(mode: str = "light"):
 # ==============================================================================
 # 4. YALIN BİLEŞENLER
 # ==============================================================================
-def stat_card(label: str, value: str, note: str = "", tone: str = "") -> str:
+def stat_card(label: str, value: str, note: str = "", tone: str = "", delay: int = 0) -> str:
     """Sade, gölgesiz, sol kenarlıksız rafine metrik kutusu."""
     cls = f"yp-stat-val {tone}".strip()
+    delay_cls = f" yp-delay-{delay}" if delay in (1, 2, 3) else ""
     note_html = f'<div class="yp-stat-note">{html.escape(note)}</div>' if note else ""
     return (
-        f'<div class="yp-stat">'
+        f'<div class="yp-stat{delay_cls}">'
         f'<div class="yp-stat-lbl">{html.escape(label)}</div>'
         f'<div class="{cls}">{html.escape(value)}</div>'
         f'{note_html}'
@@ -1018,18 +1239,124 @@ def render_card_header(title: str, subtitle: str = ""):
     st.markdown(card_header(title, subtitle), unsafe_allow_html=True)
 
 
-def render_stat_card(container, label: str, value: str, note: str = "", tone: str = ""):
-    container.markdown(stat_card(label, value, note, tone), unsafe_allow_html=True)
+def render_stat_card(container, label: str, value: str, note: str = "", tone: str = "", delay: int = 0):
+    container.markdown(stat_card(label, value, note, tone, delay), unsafe_allow_html=True)
 
 
 def render_notice(text: str, tone: str = ""):
     st.markdown(notice_box(text, tone), unsafe_allow_html=True)
 
 
-def render_calendar_meta(cal_note: str, date_str: str):
+# ==============================================================================
+# 5.5 ÖZEL İNCE ÇİZGİ SVG İLLÜSTRASYONLARI & İKONLAR
+# ==============================================================================
+def _menu_svg(cat_key: str, theme: dict) -> str:
+    """6 menü kategorisi için tema uyumlu çift tonlu minimal SVG illüstrasyonlar."""
+    stroke = theme["text"]
+    accent = theme["accent"]
+    soft = theme["accent_soft"]
+    risk = theme["risk"]
+
+    svgs = {
+        "Prepared Food": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path class="yp-steam-1" d="M20 19C20 16.5 22 15.5 22 13" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path class="yp-steam-2" d="M28 17C28 14.5 30 13.5 30 11" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path class="yp-steam-3" d="M36 19C36 16.5 38 15.5 38 13" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M10 26H46C46 35.94 37.94 43 28 43C18.06 43 10 35.94 10 26Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M8 26H48" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M20 46H36" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Bakery": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M10 34C10 23.5 18 17 28 17C38 17 46 23.5 46 34C46 37.3 43.3 40 40 40H16C12.7 40 10 37.3 10 34Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M20 22L24 29M28 20L32 28M36 22L39 28" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M12 44H44" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Meat": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<ellipse cx="28" cy="31" rx="19" ry="11" fill="{soft}" stroke="{stroke}" stroke-width="1.8"/>'
+            f'<path d="M19 29C22 25 32 24 37 28C39 30 37 35 30 35C23 35 17 32 19 29Z" fill="{theme["risk_soft"]}" stroke="{risk}" stroke-width="1.6"/>'
+            f'<path d="M24 28L27 32M30 27L33 31" stroke="{risk}" stroke-width="1.5" stroke-linecap="round"/>'
+            f'<path d="M36 22C39 19 42 19 43 16" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Dairy": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M18 14H28L26 21L31 28V43C31 44.6 29.6 46 28 46H18C16.4 46 15 44.6 15 43V28L20 21L18 14Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M15 32H31" stroke="{accent}" stroke-width="1.6"/>'
+            f'<path d="M34 36H46C46 41.5 42.5 46 40 46C37.5 46 34 41.5 34 36Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'</svg>'
+        ),
+        "Vegetables": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M28 44C28 31 35 20 45 16C45 27 39 36 28 37" fill="{soft}" stroke="{accent}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 44C28 33 21 24 12 21C12 31 18 39 28 39" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 46V27" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<circle cx="23" cy="18" r="3" fill="{theme["risk_soft"]}" stroke="{risk}" stroke-width="1.5"/>'
+            f'</svg>'
+        ),
+        "Fruits": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M28 21C22 19 15 24 15 32C15 40 20 46 25 46C27 46 27.5 45 28 45C28.5 45 29 46 31 46C36 46 41 40 41 32C41 24 34 19 28 21Z" fill="{theme["risk_soft"]}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 21C28 16 31 12 35 11" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M28 17C24 14 21 15 19 13C21 11 25 12 28 17Z" fill="{soft}" stroke="{accent}" stroke-width="1.5" stroke-linejoin="round"/>'
+            f'</svg>'
+        ),
+    }
+    return svgs.get(cat_key, svgs["Prepared Food"])
+
+
+def _weather_svg(weather_key: str) -> str:
+    icons = {
+        "Sunny": (
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">'
+            '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+        ),
+        "Cloudy": (
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>'
+        ),
+        "Rainy": (
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2M12 17v4M16 19v2"/></svg>'
+        ),
+        "Hot": (
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>'
+        ),
+    }
+    return icons.get(weather_key, icons["Cloudy"])
+
+
+def _rescue_svg(tier_text: str) -> str:
+    if tier_text.startswith("1"):
+        return (
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+        )
+    if tier_text.startswith("2"):
+        return (
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>'
+        )
+    if tier_text.startswith("3"):
+        return (
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'
+        )
+    return (
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+    )
+
+
+def render_calendar_meta(cal_note: str, date_str: str, weather_key: str = "Sunny"):
     st.markdown(
         f'<div class="yp-meta-line">'
-        f'<span>{html.escape(cal_note)}</span>'
+        f'<span class="yp-meta-chip">{_weather_svg(weather_key)}<span>{html.escape(cal_note)}</span></span>'
         f'<span>{html.escape(date_str)}</span>'
         f'</div>',
         unsafe_allow_html=True,
@@ -1044,20 +1371,24 @@ def render_hero_summary(
     is_manual: bool,
     waste_for_bar: float | None,
     theme: dict,
+    cat_key: str = "Prepared Food",
 ):
-    """Sağdaki ana cevap kartının üst, KPI şeridi ve üretim dengesi çubuğunu çizer."""
+    """Sağdaki ana cevap kartının üst, menü illüstrasyonu, KPI şeridi ve üretim dengesi çubuğunu çizer."""
     kicker_txt = "Planlanan üretim" if is_manual else "Önerilen üretim"
     pill_cls = "yp-pill muted" if is_manual else "yp-pill"
+    pulse_html = "" if is_manual else '<span class="yp-pulse-dot"></span>'
     pill_txt = "Elle güncellendi" if is_manual else "%9 emniyet payı dahil"
     surplus_sign = "+" if planned_surplus >= 0 else ""
 
     st.markdown(
         f'<div class="yp-hero-top">'
         f'<div class="yp-kicker" style="margin-bottom:0;">{kicker_txt}</div>'
-        f'<span class="{pill_cls}">{pill_txt}</span>'
+        f'<span class="{pill_cls}">{pulse_html}{pill_txt}</span>'
         f'</div>'
-        f'<div class="yp-hero-num">{purchase_qty:.1f} '
-        f'<span class="yp-hero-unit">kg pişirin</span></div>'
+        f'<div class="yp-hero-main">'
+        f'<div class="yp-hero-num">{purchase_qty:.1f} <span class="yp-hero-unit">kg pişirin</span></div>'
+        f'<div class="yp-menu-art" title="{html.escape(cat_key)}">{_menu_svg(cat_key, theme)}</div>'
+        f'</div>'
         f'<div class="yp-kpi-strip">'
         f'<div><div class="yp-kpi-item-lbl">Beklenen talep</div>'
         f'<div class="yp-kpi-item-val">{expected_demand:.1f} kg</div></div>'
@@ -1075,12 +1406,12 @@ def render_hero_summary(
 
 
 def render_rescue_list(ideas: list[dict], waste_kg: float):
-    """İkinci Hayat önerilerini numaralı ve durum rozetli liste olarak çizer."""
+    """İkinci Hayat önerilerini özel SVG ikonlu ve durum rozetli liste olarak çizer."""
     if not ideas:
         render_notice("Bu menü kategorisi için tanımlı değerlendirme önerisi bulunamadı.")
         return
     rows = []
-    for idx, item in enumerate(ideas, start=1):
+    for item in ideas:
         below_min = waste_kg < item["min_qty"]
         if below_min:
             badge_cls = "yp-pill muted"
@@ -1090,7 +1421,7 @@ def render_rescue_list(ideas: list[dict], waste_kg: float):
             badge_txt = f"Uygun · asgari {item['min_qty']} kg"
         rows.append(
             f'<div class="yp-rescue-row">'
-            f'<div class="yp-rescue-idx">{idx:02d}</div>'
+            f'<div class="yp-rescue-icon">{_rescue_svg(item["tier"])}</div>'
             f'<div>'
             f'<div><span class="yp-rescue-title">{html.escape(item["action"])}</span>'
             f'<span class="yp-rescue-tier">{html.escape(item["tier"])}</span></div>'

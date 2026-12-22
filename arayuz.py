@@ -393,7 +393,7 @@ with tab_today:
                 else "Hafta sonu · düşük kampüs yoğunluğu" if is_weekend
                 else "Hafta içi · standart gün"
             )
-            ui.render_calendar_meta(cal_note, sel_date.strftime("%d.%m.%Y"))
+            ui.render_calendar_meta(cal_note, sel_date.strftime("%d.%m.%Y"), sel_weather)
 
     planned_surplus = purchase_qty - expected_demand
     order_cover = purchase_qty / max(expected_demand, 0.001)
@@ -414,7 +414,7 @@ with tab_today:
             )
             ui.render_hero_summary(
                 purchase_qty, expected_demand, planned_surplus, order_cover,
-                is_manual, last_pred["waste"] if is_fresh else None, theme,
+                is_manual, last_pred["waste"] if is_fresh else None, theme, sel_cat,
             )
             ui.spacer(14)
             if is_manual:
@@ -467,13 +467,13 @@ with tab_today:
 
         c1, c2, c3, c4 = st.columns(4, gap="medium")
         ratio = (res["waste"] / res["purchase"] * 100) if res["purchase"] > 0 else 0.0
-        ui.render_stat_card(c1, "Tahmini israf", f"{res['waste']:.1f} kg", f"Üretimin %{ratio:.1f}'i", tone="risk")
-        ui.render_stat_card(c2, "Medyan sınır (P50)", f"{res['p50']:.1f} kg", "%50 olasılıkla aşılmaz")
-        ui.render_stat_card(c3, "Üst tavan (P90)", f"{res['p90']:.1f} kg", "En olumsuz gün tavanı")
+        ui.render_stat_card(c1, "Tahmini israf", f"{res['waste']:.1f} kg", f"Üretimin %{ratio:.1f}'i", tone="risk", delay=0)
+        ui.render_stat_card(c2, "Medyan sınır (P50)", f"{res['p50']:.1f} kg", "%50 olasılıkla aşılmaz", delay=1)
+        ui.render_stat_card(c3, "Üst tavan (P90)", f"{res['p90']:.1f} kg", "En olumsuz gün tavanı", delay=2)
         prob_pct = res["proba"].get(res["reason"], 0) * 100
         ui.render_stat_card(
             c4, "Ana neden", REASON_TR.get(res["reason"], res["reason"]),
-            f"Olasılık %{prob_pct:.1f}", tone="accent" if res["reason"] == "No Waste" else "",
+            f"Olasılık %{prob_pct:.1f}", tone="accent" if res["reason"] == "No Waste" else "", delay=3,
         )
 
         ui.spacer(20)
