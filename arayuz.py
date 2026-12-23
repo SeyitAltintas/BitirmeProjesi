@@ -467,7 +467,12 @@ with tab_today:
 
         c1, c2, c3, c4 = st.columns(4, gap="medium")
         ratio = (res["waste"] / res["purchase"] * 100) if res["purchase"] > 0 else 0.0
-        ui.render_stat_card(c1, "Tahmini israf", f"{res['waste']:.1f} kg", f"Üretimin %{ratio:.1f}'i", tone="risk", delay=0)
+        risk_bar_tone = "accent" if ratio <= 5.0 else "risk"
+        ui.render_stat_card(
+            c1, "Tahmini israf", f"{res['waste']:.1f} kg", f"Üretimin %{ratio:.1f}'i",
+            tone="risk" if ratio > 5.0 else "accent", delay=0,
+            bar_pct=min(100.0, ratio * 5.0), bar_tone=risk_bar_tone,
+        )
         ui.render_stat_card(c2, "Medyan sınır (P50)", f"{res['p50']:.1f} kg", "%50 olasılıkla aşılmaz", delay=1)
         ui.render_stat_card(c3, "Üst tavan (P90)", f"{res['p90']:.1f} kg", "En olumsuz gün tavanı", delay=2)
         prob_pct = res["proba"].get(res["reason"], 0) * 100
@@ -480,11 +485,11 @@ with tab_today:
         g_left, g_right = st.columns([1.35, 1.0], gap="large")
         with g_left:
             with st.container(border=True):
-                ui.render_card_header("Tahmini neler etkiledi?", "Her etkenin israfa kg cinsinden net katkısı")
+                ui.render_card_header("Tahmini neler etkiledi?", "Her etkenin israfa kg cinsinden net katkısı", icon="spark")
                 ui.plot_xai_impact(res["xai"], theme)
         with g_right:
             with st.container(border=True):
-                ui.render_card_header("Neden olasılıkları", "Sınıflandırma modelinin sınıf dağılımı")
+                ui.render_card_header("Neden olasılıkları", "Sınıflandırma modelinin sınıf dağılımı", icon="chart")
                 ui.plot_reason_proba(res["classes"], res["proba_arr"], REASON_TR, theme)
 
         ui.render_notice(
@@ -511,6 +516,7 @@ with tab_today:
             ui.render_card_header(
                 f"Artan yemek için öneriler · {cat_label}",
                 "EPA gıda kurtarma hiyerarşisine göre seçili menü için uygulanabilir adımlar",
+                icon="leaf",
             )
             ideas = [i for i in RESCUE_CATALOG if res["cat"] in i["categories"]]
             ui.render_rescue_list(ideas, res["waste"])
@@ -518,7 +524,7 @@ with tab_today:
 # --- SEKME 2: MALİYET ---
 with tab_cost:
     with st.container(border=True):
-        ui.render_card_header("Birim maliyet parametreleri", "Fazla üretim ve eksik üretim maliyetine göre optimum miktar")
+        ui.render_card_header("Birim maliyet parametreleri", "Fazla üretim ve eksik üretim maliyetine göre optimum miktar", icon="sliders")
         in1, in2, in3 = st.columns(3, gap="large")
         c_over = in1.number_input("Fazla üretim maliyeti (₺/kg)", min_value=1.0, value=35.0, step=1.0)
         c_under = in2.number_input("Eksik üretim maliyeti (₺/kg)", min_value=1.0, value=75.0, step=1.0)
@@ -534,6 +540,7 @@ with tab_cost:
         ui.render_card_header(
             f"Beklenen günlük maliyet eğrisi · optimum {opt_q:.1f} kg",
             f"{mean_dem:.1f} kg beklenen talep çevresinde 1.000 senaryolu simülasyon",
+            icon="trend",
         )
         ui.plot_cost_curve(cost_df, opt_q, mean_dem, theme)
 
@@ -584,6 +591,7 @@ with tab_model:
         ui.render_card_header(
             "Son girdi için farklı modellerin israf tahmini",
             "Aynı mutfak koşulları için dört farklı algoritmanın ürettiği sonuçlar",
+            icon="layers",
         )
         if "last_prediction" in st.session_state and "multi" in st.session_state["last_prediction"]:
             ui.plot_multi_model(st.session_state["last_prediction"]["multi"], theme)

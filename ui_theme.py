@@ -118,6 +118,7 @@ def apply_theme_css(mode: str = "light"):
         glow_br = "rgba(224, 108, 88, 0.06)"
         glass_surface = "rgba(24, 32, 27, 0.74)"
         glass_bg = "rgba(17, 22, 19, 0.72)"
+        specular = "rgba(238, 242, 239, 0.09)"
     else:
         contour_stroke = "%231F6F50"
         contour_op = "0.11"
@@ -125,6 +126,7 @@ def apply_theme_css(mode: str = "light"):
         glow_br = "rgba(180, 67, 47, 0.045)"
         glass_surface = "rgba(245, 246, 244, 0.78)"
         glass_bg = "rgba(255, 255, 255, 0.76)"
+        specular = "rgba(255, 255, 255, 0.85)"
 
     # Sürdürülebilirlik / Yeşil Kampüs temasına uygun tam kesintisiz (seamless) topografik kontur SVG deseni
     contour_svg = (
@@ -462,32 +464,66 @@ def apply_theme_css(mode: str = "light"):
             color: #FFFFFF !important;
         }}
 
-        /* Yerel st.container(border=True) — hafif buzlu cam kart yüzeyi */
+        /* Özel ince kaydırma çubuğu ve metin seçim rengi */
+        ::selection {{
+            background-color: {t["accent_soft"]};
+            color: var(--yp-text);
+        }}
+        ::-webkit-scrollbar {{
+            width: 6px;
+            height: 6px;
+        }}
+        ::-webkit-scrollbar-track {{
+            background: transparent;
+        }}
+        ::-webkit-scrollbar-thumb {{
+            background-color: var(--yp-border-strong);
+            border-radius: 999px;
+        }}
+        ::-webkit-scrollbar-thumb:hover {{
+            background-color: var(--yp-muted);
+        }}
+
+        /* Yerel st.container(border=True) — buzlu cam + 1px üst ışık yansıması */
         [data-testid="stVerticalBlockBorderWrapper"] {{
             border-color: var(--yp-border) !important;
             border-radius: 14px !important;
             background-color: var(--yp-glass) !important;
             backdrop-filter: blur(12px) saturate(115%) !important;
             -webkit-backdrop-filter: blur(12px) saturate(115%) !important;
+            box-shadow: inset 0 1px 0 {specular} !important;
             padding: 4px !important;
         }}
 
-        /* Sekmeler — rafine üst çizgi hiyerarşisi */
+        /* Sekmeler — Stripe tarzı: aktif sekmede yumuşak yeşil vurgu + net 2px alt çizgi */
+        [role="tablist"],
         [data-baseweb="tab-list"] {{
-            gap: 28px;
+            gap: 20px;
             border-bottom: 1px solid var(--yp-border);
-            margin-bottom: 20px;
+            margin-bottom: 22px;
         }}
+        [role="tab"],
         [data-baseweb="tab"] {{
+            position: relative;
             background: transparent !important;
-            padding: 8px 2px 12px 2px !important;
+            padding: 8px 14px 11px 14px !important;
+            border-radius: 8px 8px 0 0 !important;
             font-size: 16px !important;
             font-weight: 500 !important;
             color: var(--yp-muted) !important;
+            transition: color 0.16s ease, background-color 0.16s ease !important;
         }}
-        [data-baseweb="tab"][aria-selected="true"] {{
+        [role="tab"]:hover,
+        [data-baseweb="tab"]:hover {{
             color: var(--yp-text) !important;
+            background-color: {t["bar_bg"]} !important;
+        }}
+        [role="tab"][aria-selected="true"],
+        [data-baseweb="tab"][aria-selected="true"] {{
+            color: var(--yp-accent) !important;
             font-weight: 600 !important;
+            background: linear-gradient(180deg, transparent 0%, {t["accent_soft"]} 100%) !important;
+            border-bottom: 2px solid var(--yp-accent) !important;
         }}
         [data-baseweb="tab-highlight"] {{
             background-color: var(--yp-accent) !important;
@@ -668,10 +704,45 @@ def apply_theme_css(mode: str = "light"):
             background-color: var(--yp-glass);
             backdrop-filter: blur(12px) saturate(115%);
             -webkit-backdrop-filter: blur(12px) saturate(115%);
+            box-shadow: inset 0 1px 0 {specular};
             border: 1px solid var(--yp-border);
             border-radius: 12px;
             padding: 18px 20px;
             height: 100%;
+        }}
+        .yp-risk-track {{
+            width: 100%;
+            height: 4px;
+            border-radius: 999px;
+            background-color: {t["bar_bg"]};
+            margin-top: 10px;
+            overflow: hidden;
+        }}
+        .yp-risk-fill {{
+            height: 100%;
+            border-radius: 999px;
+            transform-origin: left center;
+            animation: yp-bar-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+        }}
+        .yp-risk-fill.risk {{ background-color: var(--yp-risk); }}
+        .yp-risk-fill.accent {{ background-color: var(--yp-accent); }}
+        .yp-card-head-row {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }}
+        .yp-head-icon {{
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            background-color: var(--yp-bg);
+            border: 1px solid var(--yp-border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--yp-accent);
         }}
         .yp-stat-lbl {{
             font-size: 13px;
@@ -1063,15 +1134,28 @@ def apply_theme_css(mode: str = "light"):
 # ==============================================================================
 # 4. YALIN BİLEŞENLER
 # ==============================================================================
-def stat_card(label: str, value: str, note: str = "", tone: str = "", delay: int = 0) -> str:
-    """Sade, gölgesiz, sol kenarlıksız rafine metrik kutusu."""
+def stat_card(
+    label: str,
+    value: str,
+    note: str = "",
+    tone: str = "",
+    delay: int = 0,
+    bar_pct: float | None = None,
+    bar_tone: str = "risk",
+) -> str:
+    """Sade, gölgesiz, sol kenarlıksız rafine metrik kutusu (opsiyonel 4px risk çubuğuyla)."""
     cls = f"yp-stat-val {tone}".strip()
     delay_cls = f" yp-delay-{delay}" if delay in (1, 2, 3) else ""
+    bar_html = ""
+    if bar_pct is not None:
+        clamped = max(4.0, min(100.0, float(bar_pct)))
+        bar_html = f'<div class="yp-risk-track"><div class="yp-risk-fill {bar_tone}" style="width:{clamped:.1f}%;"></div></div>'
     note_html = f'<div class="yp-stat-note">{html.escape(note)}</div>' if note else ""
     return (
         f'<div class="yp-stat{delay_cls}">'
         f'<div class="yp-stat-lbl">{html.escape(label)}</div>'
         f'<div class="{cls}">{html.escape(value)}</div>'
+        f'{bar_html}'
         f'{note_html}'
         f'</div>'
     )
@@ -1083,9 +1167,29 @@ def notice_box(text: str, tone: str = "") -> str:
     return f'<div class="{cls}">{text}</div>'
 
 
-def card_header(title: str, subtitle: str = "") -> str:
-    sub_html = f'<div class="yp-card-sub">{html.escape(subtitle)}</div>' if subtitle else ""
-    return f'<div class="yp-card-head">{html.escape(title)}</div>{sub_html}'
+def _head_svg(icon_name: str) -> str:
+    icons = {
+        "sliders": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+        "trend": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+        "layers": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+        "chart": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+        "spark": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>',
+        "leaf": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    }
+    return icons.get(icon_name, "")
+
+
+def card_header(title: str, subtitle: str = "", icon: str = "") -> str:
+    sub_html = f'<div class="yp-card-sub" style="margin-bottom:0;">{html.escape(subtitle)}</div>' if subtitle else ""
+    if icon and _head_svg(icon):
+        return (
+            f'<div class="yp-card-head-row">'
+            f'<div class="yp-head-icon">{_head_svg(icon)}</div>'
+            f'<div><div class="yp-card-head">{html.escape(title)}</div>{sub_html}</div>'
+            f'</div>'
+        )
+    sub_plain = f'<div class="yp-card-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    return f'<div class="yp-card-head">{html.escape(title)}</div>{sub_plain}'
 
 
 def production_balance_bar(
@@ -1265,12 +1369,21 @@ def render_kicker(text: str):
     st.markdown(f'<div class="yp-kicker">{html.escape(text)}</div>', unsafe_allow_html=True)
 
 
-def render_card_header(title: str, subtitle: str = ""):
-    st.markdown(card_header(title, subtitle), unsafe_allow_html=True)
+def render_card_header(title: str, subtitle: str = "", icon: str = ""):
+    st.markdown(card_header(title, subtitle, icon), unsafe_allow_html=True)
 
 
-def render_stat_card(container, label: str, value: str, note: str = "", tone: str = "", delay: int = 0):
-    container.markdown(stat_card(label, value, note, tone, delay), unsafe_allow_html=True)
+def render_stat_card(
+    container,
+    label: str,
+    value: str,
+    note: str = "",
+    tone: str = "",
+    delay: int = 0,
+    bar_pct: float | None = None,
+    bar_tone: str = "risk",
+):
+    container.markdown(stat_card(label, value, note, tone, delay, bar_pct, bar_tone), unsafe_allow_html=True)
 
 
 def render_notice(text: str, tone: str = ""):
@@ -1504,7 +1617,10 @@ def plot_xai_impact(xai_dict: dict, theme: dict):
         x=xai_df["Etki (kg)"],
         y=xai_df["Faktör"],
         orientation="h",
-        marker_color=[theme["accent"] if v < 0 else theme["risk"] for v in xai_df["Etki (kg)"]],
+        marker=dict(
+            color=[theme["accent"] if v < 0 else theme["risk"] for v in xai_df["Etki (kg)"]],
+            cornerradius=6,
+        ),
         text=[f"{v:+.2f} kg" for v in xai_df["Etki (kg)"]],
         textposition="outside",
         cliponaxis=False,
@@ -1519,17 +1635,19 @@ def plot_reason_proba(classes, proba_arr, reason_tr: dict, theme: dict):
         "Sebep": [reason_tr.get(c, c) for c in classes],
         "Olasılık (%)": proba_arr * 100,
     }).sort_values("Olasılık (%)", ascending=True)
-    fig = px.bar(
-        proba_df,
-        x="Olasılık (%)",
-        y="Sebep",
+    max_val = proba_df["Olasılık (%)"].max()
+    colors = [theme["accent"] if v >= max_val - 1e-6 else theme["muted"] for v in proba_df["Olasılık (%)"]]
+    fig = go.Figure(go.Bar(
+        x=proba_df["Olasılık (%)"],
+        y=proba_df["Sebep"],
         orientation="h",
-        color_discrete_sequence=[theme["accent"]],
+        marker=dict(color=colors, cornerradius=6),
         text=[f"%{v:.1f}" for v in proba_df["Olasılık (%)"]],
-    )
-    fig.update_traces(textposition="outside", cliponaxis=False)
+        textposition="outside",
+        cliponaxis=False,
+    ))
     fig.update_layout(**get_plot_layout(theme, height=250, orientation="h"))
-    fig.update_layout(xaxis_range=[0, 114], yaxis_title="")
+    fig.update_layout(xaxis_range=[0, 114], yaxis_title="", xaxis_title="Olasılık (%)")
     st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
 
@@ -1566,17 +1684,18 @@ def plot_multi_model(multi_dict: dict, theme: dict):
         "Model": list(multi_dict.keys()),
         "Tahmini israf (kg)": [round(v, 2) for v in multi_dict.values()],
     }).sort_values("Tahmini israf (kg)", ascending=True)
-    fig = px.bar(
-        mp_df,
-        x="Tahmini israf (kg)",
-        y="Model",
+    colors = [theme["accent"] if "HistGradientBoosting" in m else theme["muted"] for m in mp_df["Model"]]
+    fig = go.Figure(go.Bar(
+        x=mp_df["Tahmini israf (kg)"],
+        y=mp_df["Model"],
         orientation="h",
+        marker=dict(color=colors, cornerradius=6),
         text=[f"{v:.2f} kg" for v in mp_df["Tahmini israf (kg)"]],
-        color_discrete_sequence=[theme["accent"]],
-    )
-    fig.update_traces(textposition="outside", cliponaxis=False)
+        textposition="outside",
+        cliponaxis=False,
+    ))
     fig.update_layout(**get_plot_layout(theme, height=220, orientation="h"))
-    fig.update_layout(yaxis_title="")
+    fig.update_layout(yaxis_title="", xaxis_title="Tahmini israf (kg)")
     st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
 
@@ -1595,12 +1714,15 @@ def plot_waste_reasons(dataset_df: pd.DataFrame, reason_tr: dict, theme: dict):
     rc = dataset_df["Waste_Reason"].value_counts().reset_index()
     rc.columns = ["İsraf nedeni", "Kayıt"]
     rc["İsraf nedeni"] = rc["İsraf nedeni"].map(lambda x: reason_tr.get(x, x))
-    fig = px.bar(
-        rc.sort_values("Kayıt"), x="Kayıt", y="İsraf nedeni", orientation="h",
-        title="İsraf nedenleri", color_discrete_sequence=[theme["accent"]],
-    )
+    rc = rc.sort_values("Kayıt")
+    max_v = rc["Kayıt"].max()
+    colors = [theme["accent"] if v == max_v else theme["muted"] for v in rc["Kayıt"]]
+    fig = go.Figure(go.Bar(
+        x=rc["Kayıt"], y=rc["İsraf nedeni"], orientation="h",
+        marker=dict(color=colors, cornerradius=6),
+    ))
     fig.update_layout(**get_plot_layout(theme, height=280, orientation="h"))
-    fig.update_layout(yaxis_title="")
+    fig.update_layout(title="İsraf nedenleri", yaxis_title="", xaxis_title="Kayıt")
     st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
 
@@ -1609,37 +1731,42 @@ def plot_feature_importance(gi_dict: dict, theme: dict):
         "Faktör": list(gi_dict.keys()),
         "Önem (%)": [round(v, 1) for v in gi_dict.values()],
     }).sort_values("Önem (%)")
-    fig = px.bar(
-        fi, x="Önem (%)", y="Faktör", orientation="h",
+    top2 = set(fi.tail(2)["Faktör"])
+    colors = [theme["accent"] if f in top2 else theme["muted"] for f in fi["Faktör"]]
+    fig = go.Figure(go.Bar(
+        x=fi["Önem (%)"], y=fi["Faktör"], orientation="h",
+        marker=dict(color=colors, cornerradius=6),
         text=[f"%{v:.1f}" for v in fi["Önem (%)"]],
-        title="Test döneminde değişkenlerin katkısı (%)",
-        color_discrete_sequence=[theme["accent"]],
-    )
-    fig.update_traces(textposition="outside", cliponaxis=False)
+        textposition="outside",
+        cliponaxis=False,
+    ))
     fig.update_layout(**get_plot_layout(theme, height=300, orientation="h"))
-    fig.update_layout(yaxis_title="")
+    fig.update_layout(title="Test döneminde değişkenlerin katkısı (%)", yaxis_title="", xaxis_title="Önem (%)")
     st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
 
 def plot_model_comparison(df: pd.DataFrame, theme: dict):
     col1, col2 = st.columns(2, gap="large")
     with col1:
-        fig_m = px.bar(
-            df, x="Model", y="MAE (kg)", text="MAE (kg)",
-            title="Ortalama hata — MAE (düşük iyi)",
-            color_discrete_sequence=[theme["accent"]],
-        )
-        fig_m.update_traces(textposition="outside", cliponaxis=False)
+        best_mae = df["MAE (kg)"].min()
+        colors_m = [theme["accent"] if v <= best_mae + 1e-6 else theme["muted"] for v in df["MAE (kg)"]]
+        fig_m = go.Figure(go.Bar(
+            x=df["Model"], y=df["MAE (kg)"],
+            marker=dict(color=colors_m, cornerradius=6),
+            text=df["MAE (kg)"], textposition="outside", cliponaxis=False,
+        ))
         fig_m.update_layout(**get_plot_layout(theme, height=280, orientation="v"))
-        fig_m.update_layout(xaxis_title="")
+        fig_m.update_layout(title="Ortalama hata — MAE (düşük iyi)", xaxis_title="", yaxis_title="MAE (kg)")
         st.plotly_chart(fig_m, width="stretch", config=PLOT_CONFIG)
     with col2:
-        fig_r = px.bar(
-            df[df["R² Skoru"] > 0], x="Model", y="R² Skoru", text="R² Skoru",
-            title="Açıklanan varyans — R² (yüksek iyi)",
-            color_discrete_sequence=[theme["text"]],
-        )
-        fig_r.update_traces(textposition="outside", cliponaxis=False)
+        pos = df[df["R² Skoru"] > 0]
+        best_r2 = pos["R² Skoru"].max() if not pos.empty else 0
+        colors_r = [theme["accent"] if v >= best_r2 - 1e-6 else theme["muted"] for v in pos["R² Skoru"]]
+        fig_r = go.Figure(go.Bar(
+            x=pos["Model"], y=pos["R² Skoru"],
+            marker=dict(color=colors_r, cornerradius=6),
+            text=pos["R² Skoru"], textposition="outside", cliponaxis=False,
+        ))
         fig_r.update_layout(**get_plot_layout(theme, height=280, orientation="v"))
-        fig_r.update_layout(xaxis_title="")
+        fig_r.update_layout(title="Açıklanan varyans — R² (yüksek iyi)", xaxis_title="", yaxis_title="R² Skoru")
         st.plotly_chart(fig_r, width="stretch", config=PLOT_CONFIG)
