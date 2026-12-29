@@ -7,10 +7,13 @@ import pandas as pd
 import streamlit as st
 
 import tema
-from moduller.analiz import gunluk_talep_tahmin_et, israf_analizi_calistir
+from moduller.analiz import (
+    gunluk_talep_tahmin_et,
+    israf_analizi_calistir,
+    maliyet_simulasyonu_yap,
+)
 from moduller.ayarlar import (
     HAVA_TR,
-    ISLETME_TURU,
     KATEGORI_TR,
     KURTARMA_KATALOGU,
     NEDEN_TR,
@@ -92,29 +95,43 @@ def _kosullar_kartini_ciz(modeller: dict) -> dict:
             "cuma_mi": int(haftanin_gunu == 4),
         }
 
-        # 4. Otomatik talep tahmini ve %9 emniyet paylı öneriyi hesapla.
+        # 4. Otomatik talep tahmini ve Maliyet sekmesindeki birim maliyetlerle Newsvendor önerisini hesapla.
         otomatik_talep = gunluk_talep_tahmin_et(modeller, secili_kategori, etkinlik_degeri, secili_hava, takvim)
-        onerilen_uretim = otomatik_talep * 1.09
+        fazla_maliyet = float(st.session_state.get("fazla_maliyet", 35.0))
+        eksik_maliyet = float(st.session_state.get("eksik_maliyet", 75.0))
+        _, onerilen_uretim = maliyet_simulasyonu_yap(otomatik_talep, fazla_maliyet, eksik_maliyet)
+        emniyet_yuzde = (onerilen_uretim / max(otomatik_talep, 0.001) - 1.0) * 100.0
 
-        # 5. Koşullar değiştiğinde veya sıfırlandığında sayısal kutuları güncelle.
-        kosul_anahtari = (str(secili_tarih), secili_kategori, secili_hava, etkinlik_degeri)
+        # 5. Koşullar veya birim maliyetler değiştiğinde sayısal kutuları güncelle.
+        kosul_anahtari = (
+            str(secili_tarih), secili_kategori, secili_hava, etkinlik_degeri,
+            round(fazla_maliyet, 2), round(eksik_maliyet, 2),
+        )
         if st.session_state.get("son_kosul_anahtari") != kosul_anahtari or st.session_state.pop("onerilen_sifirla", False):
             st.session_state["girdi_talep"] = float(round(otomatik_talep, 1))
             st.session_state["girdi_uretim"] = float(round(onerilen_uretim, 1))
             st.session_state["son_kosul_anahtari"] = kosul_anahtari
 
-        # 6. Beklenen talep ve planlanan üretim sayısal alanlarını çiz.
-        s3_sol, s3_sag = st.columns(2)
-        beklenen_talep = s3_sol.number_input(
-            "Beklenen talep (kg)", min_value=1.0, step=1.0, key="girdi_talep",
-            help="Tahmin otomatik doldurulur; dilerseniz elle değiştirebilirsiniz.",
-        )
-        uretim_miktari = s3_sag.number_input(
-            "Planlanan üretim (kg)", min_value=1.0, step=1.0, key="girdi_uretim",
-            help="Önerilen miktar otomatik doldurulur; mutfak planınıza göre güncelleyebilirsiniz.",
+        # 6. Ana düzenlenebilir girdi olarak planlanan üretim miktarını çiz.
+        uretim_miktari = st.number_input(
+            f"Planlanan üretim (kg) · öneri: {onerilen_uretim:.1f} kg",
+            min_value=1.0,
+            step=1.0,
+            key="girdi_uretim",
+            help="Yapay zeka önerisi otomatik doldurulur; kazan kapasitenize veya senaryonuza göre değiştirebilirsiniz.",
         )
 
-        # 7. Kart altına gün tipi ve hava durumu notunu ekle.
+        # 7. İstisna durumlar için beklenen talebi açılır alan içine al (varsayılan kapalı).
+        with st.expander(f"Özel durum: tahmini talebi elle düzenle ({otomatik_talep:.1f} kg)"):
+            beklenen_talep = st.number_input(
+                "Beklenen talep (kg)",
+                min_value=1.0,
+                step=1.0,
+                key="girdi_talep",
+                help="Ani misafir grubu veya ders iptali gibi modelin bilmediği istisnalarda kullanın.",
+            )
+
+        # 8. Kart altına gün tipi ve hava durumu notunu ekle.
         takvim_notu = (
             "Cuma · öğleden sonra erken ayrılış eğilimi" if takvim["cuma_mi"]
             else "Hafta sonu · düşük kampüs yoğunluğu" if takvim["hafta_sonu_mu"]
@@ -133,6 +150,7 @@ def _kosullar_kartini_ciz(modeller: dict) -> dict:
         "takvim": takvim,
         "otomatik_talep": otomatik_talep,
         "onerilen_uretim": onerilen_uretim,
+        "emniyet_yuzde": emniyet_yuzde,
         "beklenen_talep": beklenen_talep,
         "uretim_miktari": uretim_miktari,
         "planlanan_fazlalik": planlanan_fazlalik,
@@ -159,7 +177,8 @@ def _ozet_kartini_ciz(
         )
         tema.ana_ozet_ciz(
             durum["uretim_miktari"], durum["beklenen_talep"], durum["planlanan_fazlalik"],
-            durum["karsilama_orani"], elle_girildi, cubuk_israfi, aktif_tema, durum["secili_kategori"],
+            durum["karsilama_orani"], elle_girildi, cubuk_israfi, aktif_tema,
+            durum["secili_kategori"], durum["emniyet_yuzde"],
         )
         tema.bosluk_ekle(14)
 
@@ -185,7 +204,6 @@ def _tahmini_calistir(modeller: dict, durum: dict):
     """Form verisinden model girdisi kurar, analizi çalıştırıp oturuma kaydeder."""
     takvim = durum["takvim"]
     ham_tablo = pd.DataFrame([{
-        "Business_Type": ISLETME_TURU,
         "Food_Category": durum["secili_kategori"],
         "Campus_Event": durum["etkinlik_degeri"],
         "Weather": durum["secili_hava"],
@@ -258,9 +276,13 @@ def _tahmin_sonuclarini_ciz(sonuc: dict, aktif_tema: dict):
     )
 
     with st.expander("Nasıl hesaplandı?"):
+        fazla_m = float(st.session_state.get("fazla_maliyet", 35.0))
+        eksik_m = float(st.session_state.get("eksik_maliyet", 75.0))
+        kritik_oran = eksik_m / (eksik_m + fazla_m) * 100.0
         st.markdown(
-            "- **Önerilen üretim:** Eksik yemek çıkarma maliyeti (75 ₺/kg), fazla üretim maliyetinden (35 ₺/kg) "
-            "daha yüksek olduğu için %68,2 kritik hizmet hedefiyle beklenen talebin üzerine %9 emniyet payı eklenir.\n"
+            f"- **Önerilen üretim:** Maliyet sekmesindeki birim maliyetlere göre (eksik {eksik_m:.0f} ₺/kg, "
+            f"fazla {fazla_m:.0f} ₺/kg) %{kritik_oran:.1f} kritik hizmet hedefiyle 1.000 senaryolu Newsvendor "
+            "simülasyonu çalıştırılır ve beklenen maliyeti en düşük yapan miktar önerilir.\n"
             "- **Tahmini neler etkiledi?:** Her girdi tek tek nötr referans değerine (bulutlu hava, normal gün, "
             "üretim = talep) çekilir ve model çıktısındaki kg değişimi ölçülür. "
             "Kırmızı çubuklar israfı artıran, yeşil çubuklar azaltan etkileri gösterir.\n"

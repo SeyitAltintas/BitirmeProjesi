@@ -48,8 +48,12 @@ def _maliyet_girdilerini_ciz() -> tuple[float, float]:
             ikon="ayarlar",
         )
         g1, g2, g3 = st.columns(3, gap="large")
-        fazla_maliyet = g1.number_input("Fazla üretim maliyeti (₺/kg)", min_value=1.0, value=35.0, step=1.0)
-        eksik_maliyet = g2.number_input("Eksik üretim maliyeti (₺/kg)", min_value=1.0, value=75.0, step=1.0)
+        fazla_maliyet = g1.number_input(
+            "Fazla üretim maliyeti (₺/kg)", min_value=1.0, value=35.0, step=1.0, key="fazla_maliyet",
+        )
+        eksik_maliyet = g2.number_input(
+            "Eksik üretim maliyeti (₺/kg)", min_value=1.0, value=75.0, step=1.0, key="eksik_maliyet",
+        )
         # Kritik oran = eksik / (eksik + fazla).
         with g3:
             tema.kritik_oran_ciz(eksik_maliyet / (eksik_maliyet + fazla_maliyet))

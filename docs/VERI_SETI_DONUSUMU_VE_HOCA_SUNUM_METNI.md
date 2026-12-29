@@ -49,7 +49,8 @@ Ham verideki sütunlar yapay zekanın derin operasyonel ilişkileri anlamasına 
   1. **Operasyonel Gerçeklik:** Üniversite yemekhanesinde sıcak yemek sabah pişer, öğlen tüketilir; raf ömrü doğası gereği zaten **1 gündür**. Aşçıya raf ömrü sormak mantıksızdır.
   2. **Endüstriyel Altyapı:** Yemekhanelerde soğuk hava depoları otomatiktir; aşçı her sabah derece ölçüp sisteme girmez.
   3. **Yapay Zeka (XAI) İspatı:** Yaptığımız permütasyon önem analizinde dolap sıcaklığının israfa etkisinin **sadece %0.3 (binde üç)** olduğunu bizzat kanıtladık.
-* **Sonuç:** Bu iki değişkeni modelden ve arayüzden tamamen çıkartarak sistemi aşçı için son derece sade ve pratik hale getirdik.
+* **Sonuç:** Bu iki değişkeni, sabit değerli `Business_Type` sütununu ve `Daily_Demand` değeri boş olan 40 satırı model eğitiminden çıkararak sistemi hem veri kalitesi hem de kullanım açısından sadeleştirdik (**1.532 temiz satır**).
+* **Not (`Waste_Reason` hedef sınıfları):** Girdi olarak sıcaklık ve raf ömrü çıkarılsa da Kaggle veri setindeki hedef `Waste_Reason` sütunu `Expired` ve `Storage Issue` etiketlerini taşımaya devam eder; yemekhane bağlamında bunlar gün sonu tazeliğini yitiren/bekleyen ürünleri ifade eder ve gerçek kurum verisiyle yemekhane neden sınıflarına uyarlanabilir.
 
 ---
 
@@ -69,11 +70,11 @@ Ham verideki sütunlar yapay zekanın derin operasyonel ilişkileri anlamasına 
 
 | Kriter | Kaggle'dan İndirilen Ham Veri | Bizim Dönüştürdüğümüz Nihai Veri |
 | :--- | :--- | :--- |
-| **Satır Sayısı** | 8.000 satır (Karma işletmeler) | **1.572 satır (%100 Üniversite Yemekhanesi)** |
+| **Satır Sayısı** | 8.000 satır (Karma işletmeler) | **1.572 yemekhane satırı → 1.532 temiz eğitim/test satırı** |
 | **Kapsam** | Süpermarket, Restoran, Paket Mutfak, Yemekhane | **Sadece Üniversite Tabldot Yemekhanesi** |
-| **Gereksiz Değişkenler** | Dolap Sıcaklığı, Raf Ömrü (Süpermarket kalıntısı) | **Tamamen elendi (Sade ve pratik)** |
+| **Gereksiz Değişkenler** | Dolap Sıcaklığı, Raf Ömrü, sabit İşletme Türü | **Tamamen elendi (Sade ve pratik)** |
 | **Türetilen Yeni Değişkenler**| Yok (Sadece ham kolonlar) | **Planned_Surplus, Order_Cover, Takvim Döngüsü, Is_Friday, Campus_Event** |
-| **Modelin Başarısı** | Genel ortalama hatası yüksek | **MAE: 1.12 kg, R²: 0.85, P90 kapsama: %83.5** |
+| **Model Başarımı** | Genel ortalama hatası yüksek | **Talep (RF): MAE 7.86 kg, R² 0.58 · İsraf (RF): MAE 0.92 kg, R² 0.875 · Kantil (HGB): P90 %86.3, Clf %83.6** |
 | **Kod & Öznitelik Yönetimi** | Dağınık sabitler | **Tek merkez (`moduller/ayarlar.py`), eğitim ve arayüz birebir senkron** |
 
 ---
@@ -98,7 +99,7 @@ Hocana sunum yaparken slaytın veya ekranın başına geçtiğinde şu cümleler
 > * *Birincisi; üniversite yemekhanesinde sıcak yemeğin raf ömrü doğası gereği 1 gündür ve endüstriyel soğuk odalar otomatiktir; aşçı her sabah derece ölçmez.*
 > * *İkincisi ve en önemlisi; Açıklanabilir Yapay Zeka (XAI) analizlerimizde sıcaklığın israfa etkisinin **sadece %0.3** olduğunu matematiksel olarak kanıtladık.*
 > 
-> *Böylece aşçının karşısına çıkan arayüzü gereksiz parametrelerden arındırıp, tamamen operasyonel gerçekliğe dayanan, **ortalama yanılma payı yaklaşık 1.12 kg olan** son derece başarılı bir model altyapısı elde ettik."*
+> *Böylece aşçının karşısına çıkan arayüzü gereksiz parametrelerden arındırıp, tamamen operasyonel gerçekliğe dayanan, **israf tahmininde ortalama yanılma payı 0.92 kg ($R^2 = \%87.5$) olan** son derece başarılı bir model altyapısı elde ettik."*
 
 ---
 

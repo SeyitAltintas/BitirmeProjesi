@@ -26,15 +26,15 @@ def model_sekmesini_ciz(veri_seti: pd.DataFrame | None, aktif_tema: dict):
     # 3. Detaylı analiz açılır bölümlerini sırayla çiz.
     tema.bosluk_ekle(12)
     _veri_seti_bolumunu_ciz(veri_seti, aktif_tema)
-    _onem_bolumunu_ciz(aktif_tema)
+    _onem_bolumunu_ciz(aktif_tema, israf_karsilastirma)
     _karsilastirma_bolumunu_ciz("Talep modelleri karşılaştırması", talep_karsilastirma, aktif_tema)
     _karsilastirma_bolumunu_ciz(
         "İsraf modelleri karşılaştırması",
         israf_karsilastirma,
         aktif_tema,
         aciklama=(
-            "HistGradientBoosting; kategorik verileri doğrudan işlemesi, milisaniye düzeyinde yanıt vermesi ve "
-            "P50/P90 kantil modellerini doğrudan desteklemesi nedeniyle üretim modeli olarak seçilmiştir."
+            "Noktasal israf tahmininde en yüksek başarıyı veren Random Forest üretim regresörü olarak, "
+            "P50/P90 kantil risk tavanlarını yerel destekleyen HistGradientBoosting ise kantil ve sınıflandırma modeli olarak kullanılmaktadır."
         ),
     )
 
@@ -48,18 +48,25 @@ def model_sekmesini_ciz(veri_seti: pd.DataFrame | None, aktif_tema: dict):
 
 def _genel_metrikleri_ciz(veri_seti: pd.DataFrame | None, karsilastirma_tablosu: pd.DataFrame | None):
     """Üstteki 3 özet kartı (veri sayısı, MAE, R²) çizer."""
-    toplam_gun_metni = f"{len(veri_seti):,} gün".replace(",", ".") if veri_seti is not None else "Veri yok"
-    mae_metni, r2_metni = "1.12 kg", "0.85"
+    if veri_seti is not None:
+        toplam_gun_metni = f"{len(veri_seti):,} gün".replace(",", ".")
+        temiz_sayisi = len(veri_seti.dropna(subset=["Daily_Demand", "Planned_Surplus", "Order_Cover"]))
+        eksik_sayisi = len(veri_seti) - temiz_sayisi
+        veri_notu = f"{temiz_sayisi:,} temiz kayıt · {eksik_sayisi} eksik elendi".replace(",", ".")
+    else:
+        toplam_gun_metni = "Veri yok"
+        veri_notu = "Üniversite yemekhanesi kayıtları"
 
-    # CSV mevcutsa üretim modelinin güncel MAE ve R² değerlerini oku.
+    mae_metni, r2_metni = "0.92 kg", "0.88"
+    # CSV mevcutsa üretim regresörünün güncel MAE ve R² değerlerini oku.
     if karsilastirma_tablosu is not None:
-        hgb_satirlari = karsilastirma_tablosu[karsilastirma_tablosu["Model"].str.contains("HistGradientBoosting", na=False)]
-        if not hgb_satirlari.empty:
-            mae_metni = f"{float(hgb_satirlari.iloc[0]['MAE (kg)']):.2f} kg"
-            r2_metni = f"{float(hgb_satirlari.iloc[0]['R² Skoru']):.2f}"
+        uretim_satirlari = karsilastirma_tablosu[karsilastirma_tablosu["Model"].str.contains("Üretim", case=False, na=False)]
+        if not uretim_satirlari.empty:
+            mae_metni = f"{float(uretim_satirlari.iloc[0]['MAE (kg)']):.2f} kg"
+            r2_metni = f"{float(uretim_satirlari.iloc[0]['R² Skoru']):.2f}"
 
     s1, s2, s3 = st.columns(3, gap="medium")
-    tema.metrik_karti_ciz(s1, "Veri havuzu", toplam_gun_metni, "Üniversite yemekhanesi kayıtları")
+    tema.metrik_karti_ciz(s1, "Veri havuzu", toplam_gun_metni, veri_notu)
     tema.metrik_karti_ciz(s2, "Ortalama hata (MAE)", mae_metni, "Ekim–Aralık zaman bazlı test", ton="vurgu")
     tema.metrik_karti_ciz(s3, "Açıklanan varyans (R²)", r2_metni, "İsraf tahmin modeli başarımı")
 
@@ -111,7 +118,7 @@ def _veri_seti_bolumunu_ciz(veri_seti: pd.DataFrame | None, aktif_tema: dict):
             tema.israf_nedenleri_grafigi_ciz(veri_seti, NEDEN_TR, aktif_tema)
 
 
-def _onem_bolumunu_ciz(aktif_tema: dict):
+def _onem_bolumunu_ciz(aktif_tema: dict, karsilastirma_tablosu: pd.DataFrame | None):
     """Permütasyon önemi grafiğini ve referans karşılaştırma tablosunu çizer."""
     with st.expander("Hangi değişkenler belirleyici? (Permütasyon önemi ve referans karşılaştırma)"):
         genel_onem = genel_onem_hesapla(model_degisiklik_zamanlarini_al())
@@ -124,13 +131,24 @@ def _onem_bolumunu_ciz(aktif_tema: dict):
         else:
             tema.bildirim_ciz("Permütasyon önemi için hem veri seti hem de üretim modeli gereklidir.")
 
-        # Üretim modelini basit kurallarla kıyaslayan referans tablosu.
-        st.markdown("**Referans kurallarla karşılaştırma (zaman bazlı test)**")
+        # Üretim regresörünün ve HGB kantil modelinin güncel metriklerini CSV'den oku.
+        uretim_mae, uretim_r2, hgb_p90 = 0.92, 0.88, "%86.3"
+        if karsilastirma_tablosu is not None:
+            u_satir = karsilastirma_tablosu[karsilastirma_tablosu["Model"].str.contains("Üretim", case=False, na=False)]
+            if not u_satir.empty:
+                uretim_mae = round(float(u_satir.iloc[0]["MAE (kg)"]), 2)
+                uretim_r2 = round(float(u_satir.iloc[0]["R² Skoru"]), 2)
+            h_satir = karsilastirma_tablosu[karsilastirma_tablosu["Model"].str.contains("HistGradientBoosting", na=False)]
+            if not h_satir.empty and str(h_satir.iloc[0]["P90 Kapsama (%)"]).startswith("%"):
+                hgb_p90 = str(h_satir.iloc[0]["P90 Kapsama (%)"])
+
+        # Üretim modelini temiz test dönemindeki basit kurallarla kıyaslayan referans tablosu.
+        st.markdown("**Referans kurallarla karşılaştırma (zaman bazlı temiz test · 365 gün)**")
         referans_tablo = pd.DataFrame({
-            "Yaklaşım": ["Sabit medyan", "Naif fazlalık kuralı", "HistGradientBoosting (üretim)"],
-            "MAE (kg)": [3.02, 1.11, 1.12],
-            "R²": [-0.07, 0.72, 0.85],
-            "P90 kapsama": ["-", "-", "%83.5"],
+            "Yaklaşım": ["Sabit medyan", "Naif fazlalık kuralı", "Random Forest (Üretim) + HGB Kantil"],
+            "MAE (kg)": [3.04, 1.10, uretim_mae],
+            "R²": [-0.07, 0.83, uretim_r2],
+            "P90 kapsama": ["-", "-", hgb_p90],
         })
         tema.tablo_ciz(referans_tablo, dusuk_daha_iyi=("MAE (kg)",), yuksek_daha_iyi=("R²",))
 

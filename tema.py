@@ -1150,12 +1150,20 @@ def ana_ozet_ciz(
     cubuk_israfi: float | None,
     aktif_tema: dict,
     kategori_anahtari: str = "Prepared Food",
+    emniyet_yuzde: float = 5.5,
 ):
     """Ana cevap kartının üst başlığını, menü illüstrasyonunu, KPI şeridini ve üretim dengesini çizer."""
     etiket_metni = "Planlanan üretim" if elle_girildi else "Önerilen üretim"
     rozet_sinifi = "yp-pill muted" if elle_girildi else "yp-pill"
     nabiz_html = "" if elle_girildi else '<span class="yp-pulse-dot"></span>'
-    rozet_metni = "Elle güncellendi" if elle_girildi else "%9 emniyet payı dahil"
+    if elle_girildi:
+        rozet_metni = "Elle güncellendi"
+    elif emniyet_yuzde > 0.2:
+        rozet_metni = f"+%{emniyet_yuzde:.1f} Newsvendor emniyet payı"
+    elif emniyet_yuzde < -0.2:
+        rozet_metni = f"%{emniyet_yuzde:.1f} temkinli üretim payı"
+    else:
+        rozet_metni = "Talep dengesi (Newsvendor)"
     fark_isareti = "+" if planlanan_fazlalik >= 0 else ""
 
     st.markdown(
@@ -1327,7 +1335,7 @@ def tablo_ciz(
     tablo,
     dusuk_daha_iyi: tuple[str, ...] = (),
     yuksek_daha_iyi: tuple[str, ...] = (),
-    vurgulanan_metin: str = "HistGradientBoosting",
+    vurgulanan_metin: str = "üretim",
 ):
     """Açık ve koyu tema ile tam uyumlu, tabular rakamlı minimal HTML tablo."""
     sutunlar = list(tablo.columns)
@@ -1342,7 +1350,7 @@ def tablo_ciz(
     satirlar_html = []
     for _, satir in tablo.iterrows():
         ilk_deger = str(satir[sutunlar[0]])
-        satir_sinifi = ' class="yp-row-highlight"' if (vurgulanan_metin and vurgulanan_metin in ilk_deger) else ""
+        satir_sinifi = ' class="yp-row-highlight"' if (vurgulanan_metin and vurgulanan_metin.lower() in ilk_deger.lower()) else ""
         hucreler = []
         for s in sutunlar:
             deger = satir[s]
@@ -1569,7 +1577,7 @@ def coklu_model_grafigi_ciz(coklu_sozluk: dict, aktif_tema: dict):
         "Model": list(coklu_sozluk.keys()),
         "Tahmini israf (kg)": [round(v, 2) for v in coklu_sozluk.values()],
     }).sort_values("Tahmini israf (kg)", ascending=True)
-    renkler = [aktif_tema["vurgu"] if "HistGradientBoosting" in m else aktif_tema["soluk"] for m in model_tablo["Model"]]
+    renkler = [aktif_tema["vurgu"] if "üretim" in m.lower() else aktif_tema["soluk"] for m in model_tablo["Model"]]
     _cubuk_grafik_ciz(
         x=model_tablo["Tahmini israf (kg)"], y=model_tablo["Model"], renkler=renkler, aktif_tema=aktif_tema,
         metin=[f"{v:.2f} kg" for v in model_tablo["Tahmini israf (kg)"]],

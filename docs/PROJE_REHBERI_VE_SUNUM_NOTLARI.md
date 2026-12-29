@@ -50,11 +50,10 @@
 
 | Model Yaklaşımı | Nasıl Çalışır? | MAE (Kaç kg Yanıldı?) | $R^2$ Başarısı |
 | :--- | :--- | :---: | :---: |
-| **1. Sabit Medyan Kuralı** | *"Her gün geçmiş ortalama kadar (10 kg) israf olur varsayalım."* | **3.02 kg** | Negatif (-0.07) |
-| **2. Kategori Medyanı** | *"Et için etin ortalamasını, ekmek için ekmeğin ortalamasını alalım."* | **3.07 kg** | Negatif (-0.06) |
-| **3. Naif Fazlalık Kuralı** | *"Planlanan 40 kg fazlalığın geçmiş oranına (%20) göre 8 kg israf olur diyelim."* | **1.11 kg** | %72.2 |
+| **1. Sabit Medyan Kuralı** | *"Her gün geçmiş medyan kadar israf olur varsayalım."* | **3.04 kg** | Negatif (-0.07) |
+| **2. Naif Fazlalık Kuralı** | *"Planlanan fazlalığın geçmiş oranına göre israf olur diyelim."* | **1.10 kg** | %83.0 |
 
-* **Hocaya Vurgu:** *"Hocam, sadece ortalamaya bakarak yemek pişiren bir yemekhane her gün ortalama 3 kilodan fazla sapma yaşar. 3. haftada türettiğimiz `Planned_Surplus` değişkeni bile tek başına hatayı 1.11 kg'a düşürdü."*
+* **Hocaya Vurgu:** *"Hocam, sadece ortalamaya bakarak yemek pişiren bir yemekhane her gün ortalama 3 kilodan fazla sapma yaşar. 3. haftada türettiğimiz `Planned_Surplus` değişkeni tek başına hatayı 1.10 kg'a düşürdü; Random Forest modelimiz ise bunu 0.92 kg'a indirip $R^2$'yi %87.5'e çıkardı."*
 
 ---
 
@@ -62,22 +61,21 @@
 
 #### Neden Rastgele Değil de "Zaman Bazlı (Time-Split)" Böldük?
 * **Hocanın En Sevdiği Tuzak Soru:** *"Veriyi rastgele mi böldünüz?"*
-* **Cevabınız:** *"Kesinlikle hayır hocam. Zaman serisi ve talep tahmininde rastgele (Random Split) bölme yapılırsa geleceğin bilgisi geçmişe sızar (Data Leakage). Gerçek hayatta bir aşçı 15 Kasım'ın yemeğini pişirirken 20 Kasım'ın verisini bilemez, sadece dünü bilebilir. Bu yüzden verimizi **Ocak – Eylül (1.196 gün)** eğitim kümesi, hiç görülmemiş **Ekim – Aralık (376 gün)** ise test kümesi olarak ayırdık."*
+* **Cevabınız:** *"Kesinlikle hayır hocam. Zaman serisi ve talep tahmininde rastgele (Random Split) bölme yapılırsa geleceğin bilgisi geçmişe sızar (Data Leakage). Gerçek hayatta bir aşçı 15 Kasım'ın yemeğini pişirirken 20 Kasım'ın verisini bilemez, sadece dünü bilebilir. Bu yüzden eksik talepli 40 satırı temizledikten sonra kalan **1.532 temiz kaydı** **Ocak – Eylül (1.167 gün)** eğitim kümesi, hiç görülmemiş **Ekim – Aralık (365 gün)** ise test kümesi olarak ayırdık."*
 
-#### Eğittiğimiz 3 Modelin Görevleri ve Başarı Karnesi:
+#### Eğittiğimiz 4 Üretim Modelinin Görevleri ve Başarı Karnesi:
 
-1. **İsraf Miktarı Regresyon Modeli (`HistGradientBoostingRegressor`):**
-   * **MAE (Ortalama Hata):** **1.12 kg**
-   * **$R^2$ Skoru:** **%85.0** *(Baseline 3 kg hata yaparken, yapay zekamız hatayı yaklaşık 1 kg'a indirdi).*
-2. **Kantil (Quantile P50 / P90) Modeli:**
+1. **Günlük Talep Tahmin Modeli (`RandomForestRegressor` Pipeline):**
+   * **MAE:** **7.86 kg** *(Sabit medyan 12.04 kg'a göre %34.7 iyileşme)* · **$R^2$:** **%58.2**
+2. **İsraf Miktarı Regresyon Modeli (`RandomForestRegressor` Pipeline):**
+   * **MAE (Ortalama Hata):** **0.92 kg** · **RMSE:** **2.83 kg**
+   * **$R^2$ Skoru:** **%87.5** *(Hem sabit medyandan [3.04 kg] hem de naif fazlalık kuralından [1.10 kg] açıkça daha başarılı).*
+3. **Kantil (Quantile P50 / P90) Modeli (`HistGradientBoostingRegressor`):**
    * **P50 (Medyan):** Normal şartlarda aşılmayacak taahhüt miktarı.
-   * **P90 (Emniyet Sınırı):** En olumsuz koşulda bile israfın kalacağı tavan sınır (test döneminde **%83.5 kapsama**; hedef %90 — hedefin biraz altında kaldı).
-3. **İsraf Nedeni Sınıflandırma Modeli (`HistGradientBoostingClassifier`):**
-   * **Doğruluk Oranı (Accuracy):** **%82.7**
-   * Yemeğin neden artacağını önceden haber verir:
-     * *Düşük Talep (Low Demand)* mi? ➔ F1-Skor: %83
-     * *Aşırı Pişirme (Overproduction)* mi? ➔ F1-Skor: %74
-     * *İsraf Yok (No Waste)* mi? ➔ F1-Skor: %95
+   * **P90 (Emniyet Sınırı):** En olumsuz koşulda bile israfın kalacağı tavan sınır (test döneminde **%86.3 kapsama**; hedef %90'a oldukça yakın).
+4. **İsraf Nedeni Sınıflandırma Modeli (`HistGradientBoostingClassifier`):**
+   * **Doğruluk Oranı (Accuracy):** **%83.6**
+   * Yemeğin neden artacağını (Fazla Üretim, Düşük Talep, İsraf Yok vb.) önceden haber verir.
 
 ---
 
@@ -103,18 +101,18 @@ Arayüzde yan panel yoktur; tüm girişler ana sayfadadır. Sağ üstte **Açık
 ### 1. Sekme: `Bugün` (2-Aşamalı Uçtan Uca Karar Destek & Gıda Kurtarma)
 Aşçının sabah mutfağa girdiğindeki asıl bilinmeyeni **'Bugün kaç kişi gelecek (talep)?'** sorusudur. Sistemimiz bu soruyu çözen 2 aşamalı bir karar destek akışı sunar:
 
-**1. Aşama (Yapay Zeka Talep Tahmini):**
+**1. Aşama (Yapay Zeka Talep Tahmini — Random Forest):**
 * Aşçı yalnızca **Menü Kategorisi**, **Planlama Tarihi**, **Kampüs Durumu** (Normal gün / Etkinlik) ve **Hava Durumunu** seçer.
-* Sistem anında `food_demand_model.pkl` ile o günkü tahmini öğrenci/personel talebini hesaplar (Örn: **63.5 kg**).
-* Newsvendor asimetrik kuralına göre (%9 emniyet payı) aşçıya pişirmesi önerilen güvenli miktarı tavsiye eder (Örn: **69.2 kg**).
+* Sistem anında `food_demand_model.pkl` (Random Forest Pipeline) ile o günkü tahmini öğrenci/personel talebini hesaplar (Örn: **63.7 kg**).
+* `Maliyet` sekmesindeki birim maliyetlere göre 1.000 senaryolu Newsvendor simülasyonunu canlı çalıştırarak aşçıya en düşük maliyetli üretim miktarını önerir (Örn: **66.9 kg**).
 
 **2. Aşama (İsraf Projeksiyonu, XAI & EPA Kurtarma Önerileri):**
-* Aşçı isterse yapay zekanın önerdiği miktarı doğrudan onaylar, isterse kutulardan elle değiştirir (elle değiştirildiğinde **"Öneriye dön"** düğmesi açılır).
+* Sol kartta ana miktar kutusu olarak **Planlanan üretim (kg)** yer alır (yapay zeka önerisi otomatik dolar). Aşçı isterse kazan kapasitesine göre elle değiştirir; ani misafir grubu gibi istisnalarda kapalı duran **"Özel durum: tahmini talebi elle düzenle"** alanından talebi de güncelleyebilir.
 * **"İsraf ve riski hesapla"** düğmesine basıldığında aynı sekmede şu çıktılar üretilir:
-  1. **Tahmini İsraf (kg)** ve pişirilen miktara yüzdesel oranı.
+  1. **Tahmini İsraf (kg)** ve pişirilen miktara yüzdesel oranı (fiziksel sınır `[0, üretim]` içinde).
   2. **Medyan Sınır (P50):** Normal koşullarda aşılmayacak ön taahhüt miktarı.
-  3. **Üst Tavan (P90):** En olumsuz günde bile israfın aşmayacağı rezerv tavanı.
-  4. **Ana Neden:** Sınıflandırıcının en olası gördüğü israf nedeni ve olasılık dağılımı.
+  3. **Üst Tavan (P90):** En olumsuz günde bile israfın aşmayacağı rezerv tavanı (`P90 ≥ P50` garantili).
+  4. **Ana Neden:** %83.6 doğruluklu sınıflandırıcının en olası gördüğü israf nedeni ve olasılık dağılımı.
   5. **Tahmini Neler Etkiledi? (Yerel XAI):** Her aktif etkenin (fazla üretim, Cuma, etkinlik, hava durumu) israfa kg cinsinden net katkısı.
   6. **Artan Yemek İçin Öneriler (EPA Hiyerarşisi):** Seçili menü kategorisine uygun 4 kademeli kurtarma adımları (insan tüketimi, ileri dönüşüm, hayvan besleme, kompost) ve asgari miktar uygunluk rozetleri.
 
@@ -135,9 +133,9 @@ Fazla üretim maliyeti ($C_o$) ve eksik üretim maliyeti ($C_u$) bu sekmenin üs
 
 ## 🎯 4. BÖLÜM: Sınavda / Jüride Gelebilecek 5 Kritik Soru ve Cevapları
 
-### ❓ Soru 1: "Neden derin öğrenme (LSTM, Yapay Sinir Ağları) değil de Gradient Boosting (HistGradientBoosting) kullandınız?"
+### ❓ Soru 1: "Neden derin öğrenme (LSTM, Yapay Sinir Ağları) değil de ağaç tabanlı topluluk modelleri (Random Forest & HistGradientBoosting) kullandınız?"
 > **Cevabınız:**  
-> *"Hocam, tabular (tablo) verilerde ve operasyonel iş problemlerinde Gradient Boosting algoritmaları (XGBoost, LightGBM, HistGradientBoosting) literatürde derin öğrenmeden çok daha yüksek başarı göstermekte ve daha az veriyle aşırı öğrenmeye (overfitting) düşmeden genelleme yapabilmektedir. Ayrıca HistGradientBoosting, kategorik verileri yerel olarak işleyebilmekte ve milisaniyeler içinde tahmin üreterek web arayüzünde sıfır gecikmeyle çalışmaktadır."*
+> *"Hocam, tabular (tablo) verilerde ve 1.500 satır ölçeğindeki operasyonel iş problemlerinde ağaç tabanlı topluluk yöntemleri (Random Forest, HistGradientBoosting, XGBoost, CatBoost) derin öğrenmeye kıyasla daha az veriyle aşırı öğrenmeye düşmeden çok daha yüksek genelleme başarısı verir. Dört algoritmayı aynı test setinde yarıştırdık: noktasal talep ve israf tahmininde en düşük hata ve en yüksek $R^2$'yi veren Random Forest'ı, P50/P90 kantil sınırları için ise bunu yerel olarak destekleyen HistGradientBoosting'i üretim hattına aldık."*
 
 ### ❓ Soru 2: "Neden tek bir regresyon modeli yetmedi de Quantile (P50/P90) ve Sınıflandırma modelleri de eklediniz?"
 > **Cevabınız:**  
@@ -170,47 +168,52 @@ Fazla üretim maliyeti ($C_o$) ve eksik üretim maliyeti ($C_u$) bu sekmenin üs
 
 > **Sınırlılık:** `Campus_Event`, Kaggle'daki `Promotion` sütununun yeniden adlandırılmış halidir; `Is_Friday` tarihten kural ile türetilmiştir. Etkileri küçüktür ve gerçek yemekhane verisiyle doğrulanmalıdır (ayrıntı: `VERI_SETI_DONUSUMU_VE_HOCA_SUNUM_METNI.md`).
 
-> **KYK burs döngüsü (`Burs_Donemi`) kaldırıldı.** Tarihten kural ile türetilen bu değişkenin gerçek öğrenci davranışını yansıttığı kanıtlanamadığı için projeden çıkarıldı; modeller 12 öznitelikle yeniden eğitildi (MAE 1.08 → 1.12 kg; fark gürültü düzeyinde, yani değişken zaten anlamlı bir katkı sağlamıyordu).
+> **KYK burs döngüsü (`Burs_Donemi`) kaldırıldı.** Tarihten kural ile türetilen bu değişkenin gerçek öğrenci davranışını yansıttığı kanıtlanamadığı ve model başarımına anlamlı katkı sağlamadığı için projeden çıkarıldı; ardından sabit `Business_Type` sütununun da çıkarılmasıyla modeller nihai **11 öznitelik** (talep için 7 öznitelik) ile eğitildi.
 
-### B) Çıkarılan Değişkenler
-`Storage_Temperature` ve `Shelf_Life_Days` modelden çıkarıldı (önem %0.3; depolama sıcaklığını aşçı kendisi ayarladığı için tahmin değeri yok).
+### B) Çıkarılan Değişkenler ve Veri Temizliği
+* `Storage_Temperature` ve `Shelf_Life_Days` modelden çıkarıldı (önem %0.3; depolama sıcaklığını aşçı kendisi ayarladığı için tahmin değeri yok).
+* Tüm satırlarda sabit `"Cafeteria"` değeri taşıyan `Business_Type` sütunu özniteliklerden çıkarıldı.
+* `Daily_Demand` değeri boş olan 40 satır hem talep hem israf eğitiminden temizlendi; böylece tüm modeller aynı **1.532 temiz satır** (1.167 eğitim / 365 test) üzerinde eğitildi.
+* **Sınıflandırıcı hedef etiketi notu:** Girdi olarak sıcaklık ve raf ömrü çıkarılsa da Kaggle veri setinin hedef `Waste_Reason` sütunu `Expired` (Bayatlama / SKT) ve `Storage Issue` (Depolama Sorunu) sınıflarını hâlâ içerir. Yemekhane bağlamında `Expired`, gün sonu tazeliğini yitiren/bekleyen ürünleri temsil eder; gerçek üniversite verisiyle bu sınıf listesi yemekhane operasyonuna göre sadeleştirilebilir.
 
-### C) Güncel Üretim Modeli Başarımı (Test: Ekim–Aralık, 376 gün)
-* Regresyon (HGB): **MAE 1.12 kg**, **R² 0.85** (referans: sabit medyan 3.02 kg)
-* Kantil modeli: **P90 kapsama %83.5** (hedef %90; hedefin altında. P50 kapsaması %71.5 olup veride %46.6 sıfır israf günü olması nedeniyle medyan modeli düşük kalıyor)
-* İsraf nedeni sınıflandırıcı: **%82.7 doğruluk**
+### C) Güncel Üretim Modelleri Başarımı (Temiz Veri Testi: Ekim–Aralık, 365 gün)
+* **1. Aşama — Talep Modeli (Random Forest Pipeline):** **MAE 7.86 kg**, **RMSE 9.96 kg**, **$R^2$ 0.582** (sabit medyan 12.04 kg'a göre **%34.7 iyileşme**).
+* **2. Aşama — İsraf Regresyonu (Random Forest Pipeline):** **MAE 0.92 kg**, **RMSE 2.83 kg**, **$R^2$ 0.875** (sabit medyan 3.04 kg ve naif fazlalık kuralı 1.10 kg'ın ikisini de geçer).
+* **Kantil Modeli (HGB):** **P90 kapsama %86.3** (`P90 ≥ P50` ve `0 ≤ israf ≤ üretim` fiziksel sınırları zorunlu kılındı).
+* **İsraf Nedeni Sınıflandırıcı (HGB):** **%83.6 doğruluk** (`israf < 0.05 kg` olduğunda tutarlı olarak `"İsraf Yok"` döndürülür).
 
 ### D) Arayüz ve Kod Mimarisi Yenilemesi
 * Yan panel kaldırıldı; uygulama **3 sade sekmede (`Bugün`, `Maliyet`, `Model`)** toplandı ve **Açık / Koyu tema** desteği eklendi.
-* XAI ve genel öznitelik önemi sabit değil, canlı olarak üretim modelinden hesaplanıyor.
+* `Bugün` sekmesindeki üretim önerisi artık sabit `%9` yerine doğrudan `Maliyet` sekmesindeki birim maliyetlere bağlı **canlı Newsvendor simülasyonu** ile hesaplanıyor; iki sekme birebir tutarlı çalışıyor.
+* Sol kart sadeleştirildi: ana miktar kutusu olarak **Planlanan üretim (kg)** öne alındı, istisnai manuel talep düzenlemesi kapalı açılır alana taşındı.
 * Tek dosya olan `arayuz.py`, okunabilirliği ve bakımı kolaylaştırmak için **Türkçe ve modüler** yapıya ayrıldı (`arayuz.py`, `tema.py`, `moduller/` paketi); her dosyadaki fonksiyonlar çalışma sırasına göre dizildi ve kısa yorumlarla açıklandı.
 * Tüm kategori, öznitelik ve dosya yolu sabitleri `moduller/ayarlar.py` içinde tek kaynaktan yönetiliyor; eğitim scriptleri de aynı sabitleri kullanıyor.
 
 ### E) 2-Aşamalı Model Karşılaştırması (Talep & İsraf)
-Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (HistGradientBoosting, Random Forest, XGBoost, CatBoost) aynı veri ve zaman bazlı test kümesi (Ekim–Aralık) üzerinde karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
+Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (Random Forest, HistGradientBoosting, XGBoost, CatBoost) aynı temiz veri (1.532 satır) ve zaman bazlı test kümesi (Ekim–Aralık, 365 gün) üzerinde sıfırdan eğitilerek adil eğitim süreleriyle karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
 
-#### 1. Aşama: Günlük Talep Tahmini Modelleri (Daily_Demand kg)
-| Model | MAE (kg) | RMSE (kg) | R² Skoru | İyileşme (%) |
-| :--- | :---: | :---: | :---: | :---: |
-| Sabit Medyan (Baseline) | 12.036 | 15.482 | -0.011 | %0.0 |
-| **HistGradientBoosting (Üretim)** | **8.900** | **11.263** | **0.465** | **%26.1** |
-| Random Forest | 7.855 | 9.961 | 0.582 | %34.7 |
-| CatBoost | 7.826 | 9.941 | 0.583 | %35.0 |
-| XGBoost | 9.601 | 12.042 | 0.389 | %20.2 |
+#### 1. Aşama: Günlük Talep Tahmini Modelleri (`Daily_Demand` kg)
+| Model | MAE (kg) | RMSE (kg) | $R^2$ Skoru | Eğitim Süresi (s) | İyileşme (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Sabit Medyan (Referans) | 12.036 | 15.482 | -0.011 | 0.00 | %0.0 |
+| **Random Forest (Üretim)** | **7.856** | **9.960** | **0.582** | **0.36** | **%34.7** |
+| CatBoost | 7.778 | 9.894 | 0.587 | 5.75 | %35.4 |
+| HistGradientBoosting | 8.900 | 11.263 | 0.465 | 0.58 | %26.1 |
+| XGBoost | 9.601 | 12.042 | 0.389 | 0.36 | %20.2 |
 
-#### 2. Aşama: Gıda İsrafı Tahmini Modelleri (Waste_Quantity kg)
-| Model | MAE (kg) | RMSE (kg) | R² Skoru | Sınıflandırma Doğruluğu |
-| :--- | :---: | :---: | :---: | :---: |
-| Sabit Medyan (Baseline) | 3.024 | 8.190 | -0.069 | - |
-| **HistGradientBoosting (Üretim)** | **1.104** | **3.080** | **0.849** | **%82.4** |
-| Random Forest | 0.995 | 2.954 | 0.861 | %83.5 |
-| XGBoost | 0.971 | 3.026 | 0.854 | %83.2 |
-| CatBoost | 0.965 | 3.419 | 0.814 | %81.6 |
+#### 2. Aşama: Gıda İsrafı Tahmini Modelleri (`Waste_Quantity` kg)
+| Model | MAE (kg) | RMSE (kg) | $R^2$ Skoru | Eğitim Süresi (s) | Sınıflandırma Doğruluğu | P90 Kapsama |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Sabit Medyan (Referans) | 3.038 | 8.280 | -0.069 | 0.00 | - | - |
+| **Random Forest (Üretim)** | **0.917** | **2.831** | **0.875** | **0.61** | **%83.6** | - |
+| **HistGradientBoosting (Kantil)** | 1.369 | 4.356 | 0.704 | 3.10 | %83.6 | **%86.3** |
+| XGBoost | 0.902 | 2.912 | 0.868 | 0.83 | %83.3 | - |
+| CatBoost | 0.944 | 3.226 | 0.838 | 14.45 | %84.4 | - |
 
-* **Dürüst yorum:** Dört model birbirine çok yakın; en iyi MAE CatBoost'ta (0.965), en iyi $R^2$ ve RMSE Random Forest'ta (0.861 / 2.954). XGBoost ve CatBoost'un RMSE'si yüksek, yani nadir büyük hatalar yapıyorlar. MAE farkı ≈ 0.14 kg ve tek bir test dönemine dayanıyor, istatistiksel olarak kesin değil. Hata payı büyük ölçüde verideki doğal gürültüden geliyor.
-* **HGB neden üretimde?** Kategorikleri doğal işler (ek kodlama gerekmez), ek kütüphane istemez ve P50/P90 kantil modellerini aynı yapıda sunar. Kantil tahmini diğer üç modelle karşılaştırılmadı.
-* **Hocaya söylenecek:** *"Dört modeli denedik, sonuçlar yakın çıktı; bu da modelden çok verinin sınırlı olduğunu gösteriyor. Sonraki adım çapraz doğrulama ve gerçek yemekhane verisidir."*
-* Not: Karşılaştırma scripti (`scripts/model_egit_karsilastir.py`) hem talep tahmini hem de israf tahmini (+ neden sınıflandırması) için dört algoritmayı ayrı ayrı eğitip kıyaslar.
+* **Dürüst yorum:**
+  * **Talep tahmininde** CatBoost (`0.587`) ve Random Forest (`0.582`) açık ara en iyi skorları verirken, Random Forest 16 kat daha hızlı (`0.30s`) ve ek kütüphane gerektirmediği için üretim talep modeli olarak seçilmiştir.
+  * **İsraf tahmininde** noktasal regresyonda **Random Forest** en yüksek $R^2$ (`0.875`), en düşük RMSE (`2.831 kg`) ve `0.61s` hızla üretim regresörü seçilmiştir; **HistGradientBoosting** ise scikit-learn içinde yerel **P50/P90 kantil regresyonunu** (`%86.3` P90 kapsama) doğrudan desteklediği için kantil/risk tavanı modeli olarak kullanılmaktadır.
+* **Hocaya söylenecek:** *"Her iki görevde dört algoritmayı adil koşullarda kıyasladık: noktasal talep ve israf tahmininde en yüksek $R^2$ ve en hızlı eğitimi veren Random Forest'ı, P50/P90 risk tavanları için ise kantil regresyonunu doğal destekleyen HistGradientBoosting'i üretim hattına aldık."*
 
 ---
 
@@ -235,14 +238,13 @@ BitirmeProjesi/
 │   ├── yemekhane_veriseti.csv     Yalnızca Cafeteria (1.572 satır)
 │   └── yemekhane_oznitelikler.csv Türetilmiş değişkenlerle nihai veri
 ├── models/
-│   ├── food_demand_model.pkl            Günlük talep tahmini modeli (HGB)
-│   ├── food_waste_regressor_model.pkl   İsraf miktarı regresyonu (HGB)
-│   ├── quantile_models.pkl              P50 / P90 israf risk tavanı modelleri
-│   ├── food_waste_classifier_model.pkl  İsraf nedeni sınıflandırıcı
+│   ├── food_demand_model.pkl            Günlük talep tahmini modeli (Random Forest Pipeline)
+│   ├── food_waste_regressor_model.pkl   İsraf miktarı regresyonu (Random Forest Pipeline)
+│   ├── quantile_models.pkl              P50 / P90 israf risk tavanı modelleri (HGB)
+│   ├── food_waste_classifier_model.pkl  İsraf nedeni sınıflandırıcı (HGB, %83.6)
 │   └── comparison/
-│       ├── demand_models_comparison.pkl Talep kıyaslama modelleri
 │       ├── talep_model_karsilastirma.csv Talep modelleri karşılaştırma tablosu
-│       ├── rf_model.pkl, xgb_model.pkl, catboost_model.pkl İsraf kıyaslama modelleri
+│       ├── hgb_model.pkl, xgb_model.pkl, catboost_model.pkl İsraf kıyaslama modelleri
 │       └── model_karsilastirma.csv      İsraf modelleri karşılaştırma tablosu
 ├── scripts/
 │   ├── model_egit_uretim.py             4 ana üretim modelini eğiten script

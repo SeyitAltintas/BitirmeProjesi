@@ -3,9 +3,9 @@
 Bu proje, üniversite/kurum yemekhanelerinde oluşan gıda israfını en aza indirmek ve günlük porsiyon talebini doğru tahmin etmek amacıyla makine öğrenmesi modelleriyle desteklenmiş etkileşimli bir karar destek sistemidir.
 
 ## 🚀 Özellikler
-- **2 Aşamalı Talep ve İsraf Tahmini (`Bugün`):** Günlük koşullara göre talep tahmini, %9 emniyet paylı üretim önerisi, noktasal israf tahmini, P50/P90 kantil sınırları, neden sınıflandırması, yerel XAI ve EPA gıda kurtarma önerileri.
-- **Maliyet Optimizasyonu (`Maliyet`):** Fazla/eksik üretim birim maliyetlerine göre 1.000 senaryolu Monte Carlo Newsvendor simülasyonu.
-- **Model Başarımı ve Kıyaslama (`Model`):** Veri seti analizi, permütasyon önemi ve 4 algoritmanın (HistGradientBoosting, Random Forest, XGBoost, CatBoost) karşılaştırması.
+- **2 Aşamalı Talep ve İsraf Tahmini (`Bugün`):** Random Forest talep tahmini, `Maliyet` sekmesiyle senkron canlı Newsvendor üretim önerisi, fiziksel sınır garantili (`0 ≤ israf ≤ üretim`, `P90 ≥ P50`) israf/kantil tahmini, neden sınıflandırması, yerel XAI ve EPA gıda kurtarma önerileri.
+- **Maliyet Optimizasyonu (`Maliyet`):** Fazla/eksik üretim birim maliyetlerine göre 1.000 senaryolu Monte Carlo Newsvendor simülasyonu (değişiklikler `Bugün` sekmesine anında yansır).
+- **Model Başarımı ve Kıyaslama (`Model`):** Veri seti analizi, permütasyon önemi ve 4 algoritmanın (Random Forest, HistGradientBoosting, XGBoost, CatBoost) adil eğitim süreleriyle karşılaştırması.
 - **Modern Arayüz:** Açık/koyu tema destekli, modüler Türkçe kod yapısına sahip Streamlit ve Plotly arayüzü.
 
 ## 🛠️ Kurulum
@@ -41,7 +41,7 @@ moduller/                    Modüler uygulama paketi (çalışma sırasına gö
 ├── sekme_maliyet.py         2. Sekme: Birim maliyetler ve optimum üretim eğrisi
 └── sekme_model.py           3. Sekme: Başarım metrikleri, çoklu model kıyaslaması ve veri analizi
 data/                        Ham (Kaggle) ve işlenmiş yemekhane veri setleri
-models/                      Üretim modelleri (.pkl); models/comparison/ içinde RF, XGBoost, CatBoost
+models/                      Üretim modelleri (.pkl); models/comparison/ içinde HGB, XGBoost, CatBoost
 scripts/                     Üretim (`model_egit_uretim.py`) ve karşılaştırma (`model_egit_karsilastir.py`) eğitim scriptleri
 docs/                        Proje rehberi ve sunum notları
 ```

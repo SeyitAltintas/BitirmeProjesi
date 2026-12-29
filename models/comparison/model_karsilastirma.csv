@@ -1,6 +1,6 @@
 Model,MAE (kg),RMSE (kg),R² Skoru,Eğitim Süresi (s),Sınıflandırıcı Doğruluğu (%),P90 Kapsama (%)
-Sabit Medyan (Baseline),3.024,8.19,-0.069,0.0,-,-
-HistGradientBoosting (Üretim),1.104,3.08,0.849,0.31,82.4,%84.8
-Random Forest,0.995,2.954,0.861,0.94,83.5,-
-XGBoost,0.971,3.026,0.854,1.07,83.2,-
-CatBoost,0.965,3.419,0.814,17.29,81.6,-
+Sabit Medyan (Referans),3.038,8.28,-0.069,0.0,-,-
+Random Forest (Üretim),0.917,2.831,0.875,0.61,83.6,-
+HistGradientBoosting (Kantil),1.369,4.356,0.704,3.1,83.6,%86.3
+XGBoost,0.902,2.912,0.868,0.83,83.3,-
+CatBoost,0.944,3.226,0.838,14.45,84.4,-

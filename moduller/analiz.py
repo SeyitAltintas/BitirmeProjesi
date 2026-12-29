@@ -8,7 +8,6 @@ import streamlit as st
 from sklearn.inspection import permutation_importance
 
 from moduller.ayarlar import (
-    ISLETME_TURU,
     ISRAF_OZNITELIKLERI,
     KATEGORIK_SUTUNLAR,
     KATEGORI_DEGERLERI,
@@ -29,9 +28,8 @@ def gunluk_talep_tahmin_et(
     if modeller.get("talep") is None:
         return 62.0
 
-    # Tek satırlık girdi tablosunu oluştur ve kategorik tiplere çevir.
-    talep_tablosu = model_verisine_cevir(pd.DataFrame([{
-        "Business_Type": ISLETME_TURU,
+    # Tek satırlık girdi tablosunu oluştur (RandomForest Pipeline ham DataFrame alır).
+    talep_tablosu = pd.DataFrame([{
         "Food_Category": secili_kategori,
         "Campus_Event": etkinlik_degeri,
         "Weather": secili_hava,
@@ -39,7 +37,7 @@ def gunluk_talep_tahmin_et(
         "Month": takvim["ay"],
         "IsWeekend": takvim["hafta_sonu_mu"],
         "Is_Friday": takvim["cuma_mi"],
-    }]))
+    }])
 
     # Tahmini en az 10 kg olacak şekilde sınırla.
     return max(10.0, float(modeller["talep"].predict(talep_tablosu)[0]))
@@ -55,22 +53,24 @@ def israf_analizi_calistir(
     secili_hava: str,
 ) -> dict:
     """İsraf, P50/P90 sınırları, neden olasılığı, çoklu model ve XAI hesabı yapar."""
-    # 1. Girdiyi modelin beklediği kategorik formata çevir.
+    # 1. Kantil ve sınıflandırıcı (HGB) için kategorik tablo hazırla; regresör (RF Pipeline) ham tablo alır.
     girdi_tablosu = model_verisine_cevir(ham_tablo)
+    ham_girdi = ham_tablo[ISRAF_OZNITELIKLERI]
 
-    # 2. Ana israf tahminini ve P50/P90 kantil sınırlarını hesapla.
-    tahmini_israf = max(0.0, float(modeller["regresor"].predict(girdi_tablosu)[0]))
-    p50_israf = max(0.0, float(modeller["kantiller"][0.5].predict(girdi_tablosu)[0]))
-    p90_israf = max(0.0, float(modeller["kantiller"][0.9].predict(girdi_tablosu)[0]))
+    # 2. Ana israf tahminini ve P50/P90 kantil sınırlarını fiziksel aralıkta [0, üretim] hesapla.
+    ust_sinir = float(ham_tablo["Purchase_Quantity"].iloc[0])
+    tahmini_israf = min(ust_sinir, max(0.0, float(modeller["regresor"].predict(ham_girdi)[0])))
+    p50_israf = min(ust_sinir, max(0.0, float(modeller["kantiller"][0.5].predict(girdi_tablosu)[0])))
+    p90_israf = min(ust_sinir, max(p50_israf, float(modeller["kantiller"][0.9].predict(girdi_tablosu)[0])))
 
-    # 3. İsraf nedeni olasılıklarını ve en olası sınıfı bul.
+    # 3. İsraf nedeni olasılıklarını bul; tahmini israf 0.0 kg ise nedeni tutarlı olarak 'No Waste' yap.
     olasiliklar = modeller["siniflandirici"].predict_proba(girdi_tablosu)[0]
     siniflar = modeller["siniflandirici"].classes_
-    tahmini_neden = siniflar[np.argmax(olasiliklar)]
+    tahmini_neden = "No Waste" if tahmini_israf < 0.05 else siniflar[np.argmax(olasiliklar)]
 
     # 4. Kıyaslama için diğer 3 algoritmanın tahminlerini de üret.
-    coklu_sonuc = {"HistGradientBoosting (üretim)": tahmini_israf}
-    for model_adi in ("RandomForest", "XGBoost", "CatBoost"):
+    coklu_sonuc = {"Random Forest (üretim)": tahmini_israf}
+    for model_adi in ("HistGradientBoosting", "XGBoost", "CatBoost"):
         if model_adi in modeller["ekstra"]:
             try:
                 coklu_sonuc[model_adi] = _ek_model_tahmin_et(modeller["ekstra"][model_adi], model_adi, ham_tablo)
@@ -98,8 +98,12 @@ def israf_analizi_calistir(
 
 
 def _ek_model_tahmin_et(model_paketi: dict, model_adi: str, ham_tablo: pd.DataFrame) -> float:
-    """RandomForest, XGBoost veya CatBoost modeliyle tek satır tahmin yapar."""
+    """HistGradientBoosting, XGBoost veya CatBoost modeliyle tek satır tahmin yapar."""
     x = ham_tablo[ISRAF_OZNITELIKLERI].copy()
+
+    # HGB yerel pandas Categorical formatını alır.
+    if model_adi == "HistGradientBoosting":
+        return max(0.0, float(model_paketi["reg"].predict(model_verisine_cevir(x))[0]))
 
     # CatBoost kategorik sütunları metin olarak alır.
     if model_adi == "CatBoost":
@@ -107,7 +111,7 @@ def _ek_model_tahmin_et(model_paketi: dict, model_adi: str, ham_tablo: pd.DataFr
             x[sutun] = x[sutun].astype(str)
         return max(0.0, float(model_paketi["reg"].predict(x)[0]))
 
-    # RF ve XGBoost için kategorik sütunları sayısal kodla.
+    # XGBoost için kategorik sütunları sayısal kodla.
     x[KATEGORIK_SUTUNLAR] = model_paketi["encoder"].transform(x[KATEGORIK_SUTUNLAR])
     return max(0.0, float(model_paketi["reg"].predict(x.astype(float))[0]))
 
@@ -139,10 +143,10 @@ def _yerel_xai_hesapla(
     # Her senaryo için tahmin farkını (mevcut - nötr) hesapla.
     etkiler = {}
     for etiket, degisiklikler in karsi_olgular.items():
-        senaryo = ham_tablo.copy()
+        senaryo = ham_tablo[ISRAF_OZNITELIKLERI].copy()
         for sutun, deger in degisiklikler.items():
             senaryo[sutun] = deger
-        senaryo_tahmini = float(regresor.predict(model_verisine_cevir(senaryo))[0])
+        senaryo_tahmini = float(regresor.predict(senaryo)[0])
         etkiler[etiket] = tahmini_israf - senaryo_tahmini
     return etkiler
 
@@ -162,9 +166,9 @@ def maliyet_simulasyonu_yap(
     eksik_maliyet: float,
 ) -> tuple[pd.DataFrame, float]:
     """1.000 rastgele talep senaryosuyla optimum üretim miktarını bulur."""
-    # Talep çevresinde %12 sapmalı 1.000 rastgele senaryo üret.
+    # Talep çevresinde %12 sapmalı 1.000 rastgele senaryo üret (0.5% adımlı yüksek çözünürlük).
     standart_sapma = ort_talep * 0.12
-    miktarlar = np.linspace(ort_talep * 0.7, ort_talep * 1.4, 40)
+    miktarlar = np.linspace(ort_talep * 0.7, ort_talep * 1.4, 141)
     uretec = np.random.default_rng(42)
     ornek_talepler = np.clip(uretec.normal(ort_talep, standart_sapma, 1000), 0, None)
 
@@ -192,9 +196,10 @@ def genel_onem_hesapla(_zaman_ozeti: tuple[float, ...]) -> dict[str, float] | No
     if veri is None or not modeller["yuklendi"]:
         return None
 
-    # Test dilimini ayır ve permütasyon önemini çalıştır.
-    test_verisi = veri[veri["Date"].dt.month >= 10]
-    X = model_verisine_cevir(test_verisi[ISRAF_OZNITELIKLERI])
+    # Eksik talep satırlarını ayıkla, test dilimini al ve permütasyon önemini çalıştır.
+    temiz = veri.dropna(subset=["Daily_Demand", "Planned_Surplus", "Order_Cover"])
+    test_verisi = temiz[temiz["Date"].dt.month >= 10]
+    X = test_verisi[ISRAF_OZNITELIKLERI]
     y = test_verisi["Waste_Quantity"].values
     sonuc = permutation_importance(
         modeller["regresor"], X, y, n_repeats=8, random_state=42,

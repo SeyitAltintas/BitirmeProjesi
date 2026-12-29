@@ -21,9 +21,9 @@ URETIM_MODEL_DOSYALARI = {
     "kantiller": "quantile_models.pkl",
 }
 
-# Kıyaslama için eğitilen ek modellerin dosya adları.
+# Kıyaslama için eğitilen ek modellerin dosya adları (üretim regresörü Random Forest).
 KARSILASTIRMA_MODEL_DOSYALARI = {
-    "RandomForest": "rf_model.pkl",
+    "HistGradientBoosting": "hgb_model.pkl",
     "XGBoost": "xgb_model.pkl",
     "CatBoost": "catboost_model.pkl",
 }
@@ -31,12 +31,8 @@ KARSILASTIRMA_MODEL_DOSYALARI = {
 # ==============================================================================
 # 2. MODEL ÖZNİTELİK VE KATEGORİ SABİTLERİ
 # ==============================================================================
-# Yemekhane işletme türü (veri setiyle uyumlu sabit değer).
-ISLETME_TURU = "Cafeteria"
-
-# Kategorik sütunların izin verilen değer listeleri.
+# Kategorik sütunların izin verilen değer listeleri (sabit Business_Type çıkarıldı).
 KATEGORI_DEGERLERI = {
-    "Business_Type": ["Cafeteria", "Cloud Kitchen", "Restaurant", "Supermarket"],
     "Food_Category": ["Bakery", "Dairy", "Fruits", "Meat", "Prepared Food", "Vegetables"],
     "Campus_Event": ["No", "Yes"],
     "Weather": ["Cloudy", "Hot", "Rainy", "Sunny"],
@@ -45,13 +41,13 @@ KATEGORIK_SUTUNLAR = list(KATEGORI_DEGERLERI.keys())
 
 # Talep tahmin modelinin kullandığı giriş sütunları.
 TALEP_OZNITELIKLERI = [
-    "Business_Type", "Food_Category", "Campus_Event", "Weather",
+    "Food_Category", "Campus_Event", "Weather",
     "DayOfWeek", "Month", "IsWeekend", "Is_Friday",
 ]
 
 # İsraf regresyon ve sınıflandırma modellerinin giriş sütunları.
 ISRAF_OZNITELIKLERI = [
-    "Business_Type", "Food_Category", "Campus_Event", "Weather",
+    "Food_Category", "Campus_Event", "Weather",
     "Purchase_Quantity", "Daily_Demand", "Planned_Surplus", "Order_Cover",
     "DayOfWeek", "Month", "IsWeekend", "Is_Friday",
 ]
@@ -97,7 +93,7 @@ OZNITELIK_GRUPLARI = {
     "Cuma & takvim": ["Is_Friday", "DayOfWeek", "IsWeekend", "Month"],
     "Kampüs etkinliği": ["Campus_Event"],
     "Hava durumu": ["Weather"],
-    "Menü kategorisi": ["Food_Category", "Business_Type"],
+    "Menü kategorisi": ["Food_Category"],
 }
 
 # ==============================================================================

@@ -1,6 +1,6 @@
 """
 Model karşılaştırma scripti.
-HGB, Random Forest, XGBoost ve CatBoost modellerini eğitir ve kıyaslar.
+HGB, Random Forest, XGBoost ve CatBoost modellerini sıfırdan eğitir ve kıyaslar.
 Çalıştırma: python scripts/model_egit_karsilastir.py
 """
 import os
@@ -31,7 +31,6 @@ from moduller.ayarlar import (
     KARSILASTIRMA_DIZINI,
     KATEGORIK_SUTUNLAR,
     KATEGORI_DEGERLERI,
-    MODEL_DIZINI,
     TALEP_OZNITELIKLERI,
     VERI_DIZINI,
 )
@@ -52,11 +51,11 @@ except ImportError:
 
 def baslat():
     """Karşılaştırma akışını sırayla yürütür."""
-    # 1. Çıktı klasörünü hazırla ve veri setini yükle.
+    # 1. Çıktı klasörünü hazırla ve temiz veri setini yükle.
     os.makedirs(KARSILASTIRMA_DIZINI, exist_ok=True)
     veri = veriyi_yukle()
 
-    # 2. Talep ve israf modellerini ayrı ayrı kıyasla.
+    # 2. Talep ve israf modellerini sıfırdan eğitip kıyasla.
     talep_tablosu = talep_modellerini_karsilastir(veri)
     israf_tablosu = israf_modellerini_karsilastir(veri)
 
@@ -70,22 +69,21 @@ def baslat():
 
 
 def veriyi_yukle() -> pd.DataFrame:
-    """Öznitelikli veri setini okur ve eksik hava değerlerini doldurur."""
+    """Öznitelikli veri setini okur, eksik hava ve talep satırlarını temizler."""
     veri = pd.read_csv(os.path.join(VERI_DIZINI, "yemekhane_oznitelikler.csv"), parse_dates=["Date"])
     veri["Weather"] = veri["Weather"].fillna("Cloudy")
-    print(f"[OK] Veri yüklendi: {len(veri)} satır, {veri.shape[1]} sütun")
+    veri = veri.dropna(subset=["Daily_Demand", "Planned_Surplus", "Order_Cover"]).copy()
+    print(f"[OK] Temiz veri yüklendi: {len(veri)} satır, {veri.shape[1]} sütun")
     return veri
 
 
 def talep_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
-    """Talep tahmini için 4 algoritmayı eğitir, test eder ve kaydeder."""
+    """Talep tahmini için 4 algoritmayı sıfırdan eğitir ve kıyaslar."""
     print("\n" + "=" * 60)
     print("1. GÖREV: TALEP TAHMİNİ KARŞILAŞTIRMASI (Daily_Demand kg)")
     print("=" * 60)
 
-    # Eksik talep satırlarını ayıkla ve algoritma bazlı görünümleri üret.
-    temiz = veri.dropna(subset=["Daily_Demand"]).copy()
-    bolunmus = oznitelik_gorunumlerini_olustur(temiz, TALEP_OZNITELIKLERI)
+    bolunmus = oznitelik_gorunumlerini_olustur(veri, TALEP_OZNITELIKLERI)
     y_egitim = bolunmus["egitim"]["Daily_Demand"].values
     y_test = bolunmus["test"]["Daily_Demand"].values
 
@@ -97,29 +95,28 @@ def talep_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
     }]
     print(f"Sabit Medyan Referans: MAE={ref_mae} kg")
 
-    # HGB modeli diskte varsa yükle, yoksa yeniden eğit.
-    def _hgb_egit():
-        try:
-            return joblib.load(os.path.join(MODEL_DIZINI, "food_demand_model.pkl"))
-        except Exception:
-            return HistGradientBoostingRegressor(
-                max_iter=300, learning_rate=0.08, categorical_features="from_dtype", random_state=42,
-            ).fit(bolunmus["hgb"][0], y_egitim)
-
-    # Kıyaslanacak aday modelleri tanımla.
+    # Tüm aday modelleri adil süre ölçümü için sıfırdan eğit.
     adaylar = [
-        ("hgb", "HistGradientBoosting (Üretim)", _hgb_egit, bolunmus["hgb"][1]),
         (
-            "rf", "Random Forest",
+            "Random Forest (Üretim)",
             lambda: RandomForestRegressor(
                 n_estimators=300, max_depth=15, min_samples_leaf=5, random_state=42, n_jobs=-1,
             ).fit(bolunmus["kodlu"][0], y_egitim),
             bolunmus["kodlu"][1],
         ),
+        (
+            "HistGradientBoosting",
+            lambda: HistGradientBoostingRegressor(
+                max_iter=300, learning_rate=0.08, max_leaf_nodes=31,
+                min_samples_leaf=15, l2_regularization=0.1,
+                categorical_features="from_dtype", random_state=42,
+            ).fit(bolunmus["hgb"][0], y_egitim),
+            bolunmus["hgb"][1],
+        ),
     ]
     if XGB_VAR:
         adaylar.append((
-            "xgb", "XGBoost",
+            "XGBoost",
             lambda: XGBRegressor(
                 n_estimators=300, learning_rate=0.08, max_depth=5, subsample=0.8, random_state=42, verbosity=0,
             ).fit(bolunmus["kodlu"][0], y_egitim),
@@ -127,16 +124,14 @@ def talep_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
         ))
     if CATBOOST_VAR:
         adaylar.append((
-            "catboost", "CatBoost",
+            "CatBoost",
             lambda: CatBoostRegressor(
                 iterations=300, learning_rate=0.08, depth=5, cat_features=KATEGORIK_SUTUNLAR, random_seed=42, verbose=0,
             ).fit(bolunmus["cb"][0], y_egitim),
             bolunmus["cb"][1],
         ))
 
-    # Her adayı eğit, test skorlarını ölç ve kaydet.
-    egitilenler = {"xgb": None, "catboost": None, "encoder": bolunmus["kodlayici"]}
-    for anahtar, etiket, egit_fonk, X_test in adaylar:
+    for etiket, egit_fonk, X_test in adaylar:
         baslangic = time.time()
         model = egit_fonk()
         sure = round(time.time() - baslangic, 2)
@@ -146,11 +141,8 @@ def talep_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
             "Model": etiket, "MAE (kg)": mae, "RMSE (kg)": rmse,
             "R² Skoru": r2, "Eğitim Süresi (s)": sure, "İyileşme (%)": f"%{iyilesme}",
         })
-        egitilenler[anahtar] = model
-        print(f"{etiket}: MAE={mae} kg, R²={r2}, İyileşme=%{iyilesme}")
+        print(f"{etiket}: MAE={mae} kg, R²={r2}, Süre={sure}s, İyileşme=%{iyilesme}")
 
-    # Modelleri ve karşılaştırma CSV'sini diske yaz.
-    joblib.dump(egitilenler, os.path.join(KARSILASTIRMA_DIZINI, "demand_models_comparison.pkl"))
     karsilastirma_tablosu = pd.DataFrame(sonuclar)
     karsilastirma_tablosu.to_csv(os.path.join(KARSILASTIRMA_DIZINI, "talep_model_karsilastirma.csv"), index=False)
     print("[KAYDEDİLDİ] talep_model_karsilastirma.csv")
@@ -158,12 +150,11 @@ def talep_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
 
 
 def israf_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
-    """İsraf regresyon ve sınıflandırması için 4 algoritmayı kıyaslar."""
+    """İsraf regresyon ve sınıflandırması için 4 algoritmayı sıfırdan eğitip kıyaslar."""
     print("\n" + "=" * 60)
     print("2. GÖREV: İSRAF TAHMİNİ KARŞILAŞTIRMASI (Waste_Quantity kg)")
     print("=" * 60)
 
-    # Eğitim/test görünümlerini ve hedefleri hazırla.
     bolunmus = oznitelik_gorunumlerini_olustur(veri, ISRAF_OZNITELIKLERI)
     y_egitim, y_test = bolunmus["egitim"]["Waste_Quantity"].values, bolunmus["test"]["Waste_Quantity"].values
     s_egitim = bolunmus["egitim"]["Waste_Reason"].astype(str).to_numpy(dtype=object)
@@ -177,34 +168,33 @@ def israf_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
         "Sınıflandırıcı Doğruluğu (%)": "-", "P90 Kapsama (%)": "-",
     }]
 
-    # 1. HistGradientBoosting (üretim modeli).
-    baslangic = time.time()
-    try:
-        hgb_reg = joblib.load(os.path.join(MODEL_DIZINI, "food_waste_regressor_model.pkl"))
-        hgb_clf = joblib.load(os.path.join(MODEL_DIZINI, "food_waste_classifier_model.pkl"))
-        hgb_q90 = joblib.load(os.path.join(MODEL_DIZINI, "quantile_models.pkl"))[0.9]
-    except Exception:
-        hgb_reg = HistGradientBoostingRegressor(
-            max_iter=400, learning_rate=0.08, categorical_features="from_dtype", random_state=42,
-        ).fit(bolunmus["hgb"][0], y_egitim)
-        hgb_clf = HistGradientBoostingClassifier(
-            max_iter=300, random_state=42, categorical_features="from_dtype",
-        ).fit(bolunmus["hgb"][0], s_egitim)
-        hgb_q90 = HistGradientBoostingRegressor(
-            loss="quantile", quantile=0.9, max_iter=300, random_state=42, categorical_features="from_dtype",
-        ).fit(bolunmus["hgb"][0], y_egitim)
-    p90_kapsama = (y_test <= hgb_q90.predict(bolunmus["hgb"][1])).mean() * 100
-    sonuclar.append(_israf_modelini_degerlendir(
-        "HistGradientBoosting (Üretim)", hgb_reg, hgb_clf, bolunmus["hgb"][1], y_test, s_test,
-        time.time() - baslangic, p90_kapsama=f"%{p90_kapsama:.1f}",
-    ))
-
-    # 2. Random Forest modeli.
+    # 1. Random Forest (üretim regresyon modeli).
     baslangic = time.time()
     rf_reg = RandomForestRegressor(n_estimators=300, max_depth=20, min_samples_leaf=5, n_jobs=-1, random_state=42).fit(bolunmus["kodlu"][0], y_egitim)
     rf_clf = RandomForestClassifier(n_estimators=200, max_depth=15, min_samples_leaf=5, n_jobs=-1, random_state=42).fit(bolunmus["kodlu"][0], s_egitim)
-    sonuclar.append(_israf_modelini_degerlendir("Random Forest", rf_reg, rf_clf, bolunmus["kodlu"][1], y_test, s_test, time.time() - baslangic))
-    joblib.dump({"reg": rf_reg, "clf": rf_clf, "encoder": bolunmus["kodlayici"]}, os.path.join(KARSILASTIRMA_DIZINI, "rf_model.pkl"))
+    sonuclar.append(_israf_modelini_degerlendir("Random Forest (Üretim)", rf_reg, rf_clf, bolunmus["kodlu"][1], y_test, s_test, time.time() - baslangic))
+
+    # 2. HistGradientBoosting (kantil ve kıyaslama modeli — adil süre için sıfırdan eğit).
+    baslangic = time.time()
+    hgb_reg = HistGradientBoostingRegressor(
+        max_iter=400, learning_rate=0.08, max_leaf_nodes=31,
+        min_samples_leaf=20, l2_regularization=0.1,
+        categorical_features="from_dtype", random_state=42,
+    ).fit(bolunmus["hgb"][0], y_egitim)
+    hgb_clf = HistGradientBoostingClassifier(
+        max_iter=300, learning_rate=0.1, random_state=42, categorical_features="from_dtype",
+    ).fit(bolunmus["hgb"][0], s_egitim)
+    sure_hgb = time.time() - baslangic
+    hgb_q90 = HistGradientBoostingRegressor(
+        loss="quantile", quantile=0.9, max_iter=300, learning_rate=0.08,
+        random_state=42, categorical_features="from_dtype",
+    ).fit(bolunmus["hgb"][0], y_egitim)
+    p90_kapsama = (y_test <= hgb_q90.predict(bolunmus["hgb"][1])).mean() * 100
+    sonuclar.append(_israf_modelini_degerlendir(
+        "HistGradientBoosting (Kantil)", hgb_reg, hgb_clf, bolunmus["hgb"][1], y_test, s_test,
+        sure_hgb, p90_kapsama=f"%{p90_kapsama:.1f}",
+    ))
+    joblib.dump({"reg": hgb_reg, "clf": hgb_clf}, os.path.join(KARSILASTIRMA_DIZINI, "hgb_model.pkl"))
 
     # 3. XGBoost modeli.
     if XGB_VAR:
@@ -237,7 +227,6 @@ def israf_modellerini_karsilastir(veri: pd.DataFrame) -> pd.DataFrame:
         sonuclar.append(_israf_modelini_degerlendir("CatBoost", cb_reg, cb_clf, bolunmus["cb"][1], y_test, s_test, time.time() - baslangic))
         joblib.dump({"reg": cb_reg, "clf": cb_clf}, os.path.join(KARSILASTIRMA_DIZINI, "catboost_model.pkl"))
 
-    # Karşılaştırma tablosunu CSV olarak kaydet.
     karsilastirma_tablosu = pd.DataFrame(sonuclar)
     karsilastirma_tablosu.to_csv(os.path.join(KARSILASTIRMA_DIZINI, "model_karsilastirma.csv"), index=False)
     print("[KAYDEDİLDİ] model_karsilastirma.csv")
@@ -298,7 +287,7 @@ def _israf_modelini_degerlendir(
     tahminler = np.maximum(0, regresor.predict(X_test))
     mae, rmse, r2 = regresyon_metrikleri(y_test, tahminler)
     dogruluk = accuracy_score(s_test, siniflandirici.predict(X_test)) * 100
-    print(f"{ad}: MAE={mae} kg, RMSE={rmse}, R²={r2}, Sınıflandırıcı=%{dogruluk:.1f}")
+    print(f"{ad}: MAE={mae} kg, RMSE={rmse}, R²={r2}, Süre={round(sure, 2)}s, Sınıflandırıcı=%{dogruluk:.1f}")
     return {
         "Model": ad, "MAE (kg)": mae, "RMSE (kg)": rmse,
         "R² Skoru": r2, "Eğitim Süresi (s)": round(sure, 2),
