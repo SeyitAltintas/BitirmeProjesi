@@ -22,17 +22,17 @@ Veri setindeki `Business_Type` (İşletme Türü) sütunu incelendiğinde şu da
 
 ---
 
-## 🛠️ BÖLÜM 2: Veri Setinde Yaptığımız 3 Büyük Değişiklik
+## 🛠️ BÖLÜM 2: Veri Setinde Yaptığımız 4 Temel Değişiklik
 
 ### 1. Değişiklik: Kurumsal Filtreleme (Yemekhaneye İndirgeme)
 * **Ne Yaptık?** Süpermarket, restoran ve cloud kitchen verilerini (toplam **6.428 satır**) tamamen sildik.
-* **Sonuç:** Sadece **1.572 günlük saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık (`yemekhane_veriseti.csv`).
+* **Sonuç:** Sadece **1.572 günlük saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık (`data/yemekhane_veriseti.csv`).
 * **Kalan Kategoriler:** Sıcak Yemek Menüsü (Prepared Food), Et/Tavuk (Meat), Ekmek (Bakery), Sebze/Salata (Vegetables), Meyve (Fruits), Süt/Yoğurt (Dairy).
 
 ---
 
 ### 2. Değişiklik: Öznitelik Mühendisliği (Feature Engineering - Yeni Değişkenler)
-Ham verideki sütunlar yapay zekanın derin operasyonel ilişkileri anlamasına yetmiyordu. Modele "aşçı mantığı" kazandırmak için ham veriden şu yeni değişkenleri türettik (`yemekhane_oznitelikler.csv`):
+Ham verideki sütunlar yapay zekanın derin operasyonel ilişkileri anlamasına yetmiyordu. Modele "aşçı mantığı" kazandırmak için ham veriden şu yeni değişkenleri türettik (`data/yemekhane_oznitelikler.csv`):
 
 1. **`Planned_Surplus` (Planlanan Fazlalık = Pişirilen - Beklenen Talep):**
    * Aşçının tencereye baştan kaç kilo fazla yemek koyduğunu gösterir. İsraf tahmininde en belirleyici değişken oldu.
@@ -74,6 +74,7 @@ Ham verideki sütunlar yapay zekanın derin operasyonel ilişkileri anlamasına 
 | **Gereksiz Değişkenler** | Dolap Sıcaklığı, Raf Ömrü (Süpermarket kalıntısı) | **Tamamen elendi (Sade ve pratik)** |
 | **Türetilen Yeni Değişkenler**| Yok (Sadece ham kolonlar) | **Planned_Surplus, Order_Cover, Takvim Döngüsü, Is_Friday, Campus_Event** |
 | **Modelin Başarısı** | Genel ortalama hatası yüksek | **MAE: 1.12 kg, R²: 0.85, P90 kapsama: %83.5** |
+| **Kod & Öznitelik Yönetimi** | Dağınık sabitler | **Tek merkez (`moduller/ayarlar.py`), eğitim ve arayüz birebir senkron** |
 
 ---
 

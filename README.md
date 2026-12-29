@@ -3,9 +3,10 @@
 Bu proje, üniversite/kurum yemekhanelerinde oluşan gıda israfını en aza indirmek ve günlük porsiyon talebini doğru tahmin etmek amacıyla makine öğrenmesi modelleriyle desteklenmiş etkileşimli bir karar destek sistemidir.
 
 ## 🚀 Özellikler
-- **Talep ve İsraf Tahmini:** Sınıflandırma, regresyon ve kantil regresyon modelleriyle porsiyon talebi ve olası israf miktarı analizi.
-- **İnteraktif Arayüz:** Streamlit tabanlı modern ve kullanıcı dostu kontrol paneli.
-- **Görselleştirme:** Plotly ile dinamik grafikler, risk dağılımı ve senaryo analizleri.
+- **2 Aşamalı Talep ve İsraf Tahmini (`Bugün`):** Günlük koşullara göre talep tahmini, %9 emniyet paylı üretim önerisi, noktasal israf tahmini, P50/P90 kantil sınırları, neden sınıflandırması, yerel XAI ve EPA gıda kurtarma önerileri.
+- **Maliyet Optimizasyonu (`Maliyet`):** Fazla/eksik üretim birim maliyetlerine göre 1.000 senaryolu Monte Carlo Newsvendor simülasyonu.
+- **Model Başarımı ve Kıyaslama (`Model`):** Veri seti analizi, permütasyon önemi ve 4 algoritmanın (HistGradientBoosting, Random Forest, XGBoost, CatBoost) karşılaştırması.
+- **Modern Arayüz:** Açık/koyu tema destekli, modüler Türkçe kod yapısına sahip Streamlit ve Plotly arayüzü.
 
 ## 🛠️ Kurulum
 
@@ -28,15 +29,24 @@ streamlit run arayuz.py
 
 ## 📁 Proje Yapısı
 ```
-arayuz.py            Streamlit karar destek uygulaması (5 sekme)
-baslat.bat           Windows için hızlı başlatma
-requirements.txt     Bağımlılıklar
-data/                Ham (Kaggle) ve işlenmiş yemekhane veri setleri
-models/              Üretim modelleri (.pkl); models/comparison/ içinde RF, XGBoost, CatBoost
-scripts/             Model karşılaştırma eğitim scripti
-docs/                Proje rehberi ve sunum notları
+arayuz.py                    Ana uygulama giriş noktası (3 sekme: Bugün, Maliyet, Model)
+tema.py                      Açık/koyu tema CSS'i, kart bileşenleri, SVG ikonlar ve Plotly grafikleri
+baslat.bat                   Windows için hızlı başlatma
+requirements.txt             Bağımlılıklar
+moduller/                    Modüler uygulama paketi (çalışma sırasına göre dizili)
+├── ayarlar.py               Dosya yolları, kategori/öznitelik sabitleri, Türkçe etiketler, EPA kataloğu
+├── veri_yukleyici.py        Önbellekli model (.pkl) ve veri (CSV) yükleme
+├── analiz.py                Talep/israf tahmini, yerel XAI, Newsvendor simülasyonu ve permütasyon önemi
+├── sekme_bugun.py           1. Sekme: Günlük koşullar, tahmin, XAI ve kurtarma önerileri
+├── sekme_maliyet.py         2. Sekme: Birim maliyetler ve optimum üretim eğrisi
+└── sekme_model.py           3. Sekme: Başarım metrikleri, çoklu model kıyaslaması ve veri analizi
+data/                        Ham (Kaggle) ve işlenmiş yemekhane veri setleri
+models/                      Üretim modelleri (.pkl); models/comparison/ içinde RF, XGBoost, CatBoost
+scripts/                     Üretim (`model_egit_uretim.py`) ve karşılaştırma (`model_egit_karsilastir.py`) eğitim scriptleri
+docs/                        Proje rehberi ve sunum notları
 ```
-Model karşılaştırmasını yeniden üretmek için: `python scripts/model_egit_karsilastir.py`
+- Üretim modellerini yeniden eğitmek için: `python scripts/model_egit_uretim.py`
+- Model karşılaştırmasını yeniden üretmek için: `python scripts/model_egit_karsilastir.py`
 
 ---
 

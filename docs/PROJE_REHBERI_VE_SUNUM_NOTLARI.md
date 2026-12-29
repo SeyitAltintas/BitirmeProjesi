@@ -98,40 +98,38 @@ $$CR = \frac{C_u}{C_u + C_o} = \frac{75}{75 + 35} = \frac{75}{110} \approx \%68.
 
 ## 🖥️ 3. BÖLÜM: Arayüzün (Dashboard) Canlı Kullanım Senaryosu
 
-Arayüzde yan panel yoktur; tüm girişler ana sayfadadır. 5 sekme vardır.
+Arayüzde yan panel yoktur; tüm girişler ana sayfadadır. Sağ üstte **Açık / Koyu tema seçici** bulunur ve uygulama **3 sade sekmeden** (`Bugün`, `Maliyet`, `Model`) oluşur.
 
-### 1. Sekme: "Günlük Tahmin & Karar Destek" (2-Aşamalı Uçtan Uca Mimari)
+### 1. Sekme: `Bugün` (2-Aşamalı Uçtan Uca Karar Destek & Gıda Kurtarma)
 Aşçının sabah mutfağa girdiğindeki asıl bilinmeyeni **'Bugün kaç kişi gelecek (talep)?'** sorusudur. Sistemimiz bu soruyu çözen 2 aşamalı bir karar destek akışı sunar:
 
 **1. Aşama (Yapay Zeka Talep Tahmini):**
-* Aşçı yalnızca **Tarih**, **Menü Kategorisi**, **Hava Durumu** ve **Kampüs Durumunu** (Normal/Etkinlik) seçer.
+* Aşçı yalnızca **Menü Kategorisi**, **Planlama Tarihi**, **Kampüs Durumu** (Normal gün / Etkinlik) ve **Hava Durumunu** seçer.
 * Sistem anında `food_demand_model.pkl` ile o günkü tahmini öğrenci/personel talebini hesaplar (Örn: **63.5 kg**).
-* Newsvendor asimetrik kuralına göre aşçıya pişirmesi önerilen güvenli miktarı tavsiye eder (Örn: **69.0 kg**).
+* Newsvendor asimetrik kuralına göre (%9 emniyet payı) aşçıya pişirmesi önerilen güvenli miktarı tavsiye eder (Örn: **69.2 kg**).
 
-**2. Aşama (İsraf Projeksiyonu & Karar Destek):**
-* Aşçı isterse yapay zekanın önerdiği miktarı doğrudan onaylar, isterse mutfak şartlarına göre kutulardan günceller.
-* "🚀 Karar Destek & İsraf Analizini Çalıştır" butonuna basıldığında:
-  1. **Noktasal İsraf Tahmini (kg)** ve pişirilen miktara oranı.
-  2. **P50 Medyan İsraf:** Kesin kurtarılacak / askıda yemek taahhüt miktarı.
-  3. **P90 Emniyet Sınırı:** En olumsuz koşulda israfın aşmayacağı rezerv tavanı.
-  4. **Ana İsraf Nedeni:** %82.4 doğruluklu sınıflandırıcı (Aşırı Pişirme, Düşük Talep vb.).
-  5. **XAI Grafiği:** Hangi faktörün (Cuma, yağmur, etkinlik, fazla pişirme) israfı kaç kg değiştirdiğini gösteren karşı-olgusal analiz.
+**2. Aşama (İsraf Projeksiyonu, XAI & EPA Kurtarma Önerileri):**
+* Aşçı isterse yapay zekanın önerdiği miktarı doğrudan onaylar, isterse kutulardan elle değiştirir (elle değiştirildiğinde **"Öneriye dön"** düğmesi açılır).
+* **"İsraf ve riski hesapla"** düğmesine basıldığında aynı sekmede şu çıktılar üretilir:
+  1. **Tahmini İsraf (kg)** ve pişirilen miktara yüzdesel oranı.
+  2. **Medyan Sınır (P50):** Normal koşullarda aşılmayacak ön taahhüt miktarı.
+  3. **Üst Tavan (P90):** En olumsuz günde bile israfın aşmayacağı rezerv tavanı.
+  4. **Ana Neden:** Sınıflandırıcının en olası gördüğü israf nedeni ve olasılık dağılımı.
+  5. **Tahmini Neler Etkiledi? (Yerel XAI):** Her aktif etkenin (fazla üretim, Cuma, etkinlik, hava durumu) israfa kg cinsinden net katkısı.
+  6. **Artan Yemek İçin Öneriler (EPA Hiyerarşisi):** Seçili menü kategorisine uygun 4 kademeli kurtarma adımları (insan tüketimi, ileri dönüşüm, hayvan besleme, kompost) ve asgari miktar uygunluk rozetleri.
 
 > Hocaya not: XAI katkıları sabit kural değil, modelin kendi çıktısından (karşı-olgusal analiz) hesaplanır.
 
-### 2. Sekme: "Maliyet Analizi"
-Fazla üretim maliyeti (Cₒ) ve eksik üretim maliyeti (Cᵤ) bu sekmenin üstünde girilir. 1.000 senaryolu Monte Carlo simülasyonuyla toplam maliyet eğrisi çizilir; optimum üretim noktası (Newsvendor) gösterilir. Cᵤ > Cₒ ise sistem emniyet payı ekler.
+### 2. Sekme: `Maliyet` (Newsvendor Optimizasyonu)
+Fazla üretim maliyeti ($C_o$) ve eksik üretim maliyeti ($C_u$) bu sekmenin üstünde girilir; kritik hizmet oranı otomatik hesaplanır. 1.000 senaryolu Monte Carlo simülasyonuyla toplam maliyet eğrisi çizilir ve optimum üretim noktası gösterilir ($C_u > C_o$ ise sistem emniyet payı ekler).
 
-### 3. Sekme: "İkinci Hayat" (EPA Hiyerarşisi)
-Artan yemek için 4 kademeli plan: insan tüketimi, ileri dönüşüm, hayvan besleme, kompost.
-
-### 4. Sekme: "Veri & Model Başarımı"
-* 1.572 günlük yemekhane istatistikleri, israf dağılımı ve nedenleri.
-* Baseline modeller ile üretim modelinin karşılaştırması.
-* **Genel öznitelik önemi:** Üretim modelinin test dönemi (Ekim–Aralık) üzerinde **canlı hesaplanan** permütasyon önemi (sabit rakam değildir).
-
-### 5. Sekme: "Model Karşılaştırması"
-HGB, RandomForest, XGBoost ve CatBoost'un metrik tablosu, grafikleri ve son girdi için dört modelin tahmini.
+### 3. Sekme: `Model` (Başarım, Veri Analizi ve Çoklu Algoritma Karşılaştırması)
+* Üstte 3 özet kart: **Veri havuzu (1.572 gün)**, **Ortalama hata (MAE)** ve **Açıklanan varyans ($R^2$)**.
+* **Son girdi için farklı modellerin israf tahmini:** `Bugün` sekmesinde çalıştırılan son girdi için 4 algoritmanın (HGB, Random Forest, XGBoost, CatBoost) anlık tahmin kıyaslaması.
+* **Açılır analiz bölümleri:**
+  * *Veri seti dağılımı ve israf nedenleri:* Sıfır israf oranı, ortalama günlük israf, histogram ve neden sayımları.
+  * *Hangi değişkenler belirleyici?:* Test dönemi (Ekim–Aralık) üzerinde **canlı hesaplanan** permütasyon önemi ve referans kurallarla karşılaştırma tablosu.
+  * *Talep modelleri karşılaştırması* ve *İsraf modelleri karşılaştırması:* 4 algoritmanın MAE, RMSE ve $R^2$ tabloları ile grafikleri.
 
 ---
 
@@ -182,11 +180,11 @@ HGB, RandomForest, XGBoost ve CatBoost'un metrik tablosu, grafikleri ve son gird
 * Kantil modeli: **P90 kapsama %83.5** (hedef %90; hedefin altında. P50 kapsaması %71.5 olup veride %46.6 sıfır israf günü olması nedeniyle medyan modeli düşük kalıyor)
 * İsraf nedeni sınıflandırıcı: **%82.7 doğruluk**
 
-### D) Arayüz Yenilemesi
-* Yan panel kaldırıldı; maliyet parametreleri (Cₒ, Cᵤ) "Maliyet Analizi" sekmesine, günlük girişler ana sayfaya taşındı.
-* XAI ve genel öznitelik önemi artık sabit değil, modelden hesaplanıyor.
-* Tasarım sadeleştirildi: tek vurgu rengi, animasyonsuz, kart tabanlı düzen.
-* Yeni **5. sekme: Model Karşılaştırması**.
+### D) Arayüz ve Kod Mimarisi Yenilemesi
+* Yan panel kaldırıldı; uygulama **3 sade sekmede (`Bugün`, `Maliyet`, `Model`)** toplandı ve **Açık / Koyu tema** desteği eklendi.
+* XAI ve genel öznitelik önemi sabit değil, canlı olarak üretim modelinden hesaplanıyor.
+* Tek dosya olan `arayuz.py`, okunabilirliği ve bakımı kolaylaştırmak için **Türkçe ve modüler** yapıya ayrıldı (`arayuz.py`, `tema.py`, `moduller/` paketi); her dosyadaki fonksiyonlar çalışma sırasına göre dizildi ve kısa yorumlarla açıklandı.
+* Tüm kategori, öznitelik ve dosya yolu sabitleri `moduller/ayarlar.py` içinde tek kaynaktan yönetiliyor; eğitim scriptleri de aynı sabitleri kullanıyor.
 
 ### E) 2-Aşamalı Model Karşılaştırması (Talep & İsraf)
 Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (HistGradientBoosting, Random Forest, XGBoost, CatBoost) aynı veri ve zaman bazlı test kümesi (Ekim–Aralık) üzerinde karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
@@ -209,10 +207,10 @@ Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4
 | XGBoost | 0.971 | 3.026 | 0.854 | %83.2 |
 | CatBoost | 0.965 | 3.419 | 0.814 | %81.6 |
 
-* **Dürüst yorum:** Dört model birbirine çok yakın; en iyi MAE CatBoost'ta (0.95), en iyi R² ve RMSE RandomForest'ta. XGBoost ve CatBoost'un RMSE'si yüksek, yani nadir büyük hatalar yapıyorlar. MAE farkı ≈ 0.17 kg ve tek bir test dönemine dayanıyor, istatistiksel olarak kesin değil. Hata payı büyük ölçüde verideki doğal gürültüden geliyor.
+* **Dürüst yorum:** Dört model birbirine çok yakın; en iyi MAE CatBoost'ta (0.965), en iyi $R^2$ ve RMSE Random Forest'ta (0.861 / 2.954). XGBoost ve CatBoost'un RMSE'si yüksek, yani nadir büyük hatalar yapıyorlar. MAE farkı ≈ 0.14 kg ve tek bir test dönemine dayanıyor, istatistiksel olarak kesin değil. Hata payı büyük ölçüde verideki doğal gürültüden geliyor.
 * **HGB neden üretimde?** Kategorikleri doğal işler (ek kodlama gerekmez), ek kütüphane istemez ve P50/P90 kantil modellerini aynı yapıda sunar. Kantil tahmini diğer üç modelle karşılaştırılmadı.
 * **Hocaya söylenecek:** *"Dört modeli denedik, sonuçlar yakın çıktı; bu da modelden çok verinin sınırlı olduğunu gösteriyor. Sonraki adım çapraz doğrulama ve gerçek yemekhane verisidir."*
-* Not: Karşılaştırma modelleri yalnızca israf miktarı (ve sınıflandırma) için eğitildi.
+* Not: Karşılaştırma scripti (`scripts/model_egit_karsilastir.py`) hem talep tahmini hem de israf tahmini (+ neden sınıflandırması) için dört algoritmayı ayrı ayrı eğitip kıyaslar.
 
 ---
 
@@ -220,19 +218,27 @@ Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4
 
 ```
 BitirmeProjesi/
-├── arayuz.py                  Streamlit karar destek uygulaması (5 sekme)
-├── baslat.bat                 Windows'ta tek tıkla başlatma
-├── requirements.txt           Gerekli kütüphaneler
-├── README.md                  Kurulum ve ekip çalışma rehberi
+├── arayuz.py                      Ana giriş dosyası (tema, yükleme ve 3 sekme akışı)
+├── tema.py                        Açık/koyu tema CSS'i, kart bileşenleri, SVG ve Plotly grafikleri
+├── baslat.bat                     Windows'ta tek tıkla başlatma
+├── requirements.txt               Gerekli Python kütüphaneleri
+├── README.md                      Kurulum ve ekip çalışma rehberi
+├── moduller/                      Modüler uygulama paketi (çalışma sırasına göre dizili)
+│   ├── ayarlar.py                 Dosya yolları, kategori/öznitelik sabitleri, Türkçe etiketler, EPA kataloğu
+│   ├── veri_yukleyici.py          Önbellekli model (.pkl) ve veri (CSV) yükleyici
+│   ├── analiz.py                  Talep/israf tahmini, yerel XAI, Newsvendor simülasyonu, permütasyon önemi
+│   ├── sekme_bugun.py             1. Sekme: Günlük koşullar, tahmin, XAI ve kurtarma önerileri
+│   ├── sekme_maliyet.py           2. Sekme: Birim maliyetler ve Newsvendor eğrisi
+│   └── sekme_model.py             3. Sekme: Başarım metrikleri, çoklu model ve veri analizleri
 ├── data/
-│   ├── food_waste_dataset.csv        Kaggle ham veri (8.000 satır)
-│   ├── yemekhane_veriseti.csv        Yalnızca Cafeteria (1.572 satır)
-│   └── yemekhane_oznitelikler.csv    Türetilmiş değişkenlerle nihai veri
+│   ├── food_waste_dataset.csv     Kaggle ham veri (8.000 satır)
+│   ├── yemekhane_veriseti.csv     Yalnızca Cafeteria (1.572 satır)
+│   └── yemekhane_oznitelikler.csv Türetilmiş değişkenlerle nihai veri
 ├── models/
 │   ├── food_demand_model.pkl            Günlük talep tahmini modeli (HGB)
 │   ├── food_waste_regressor_model.pkl   İsraf miktarı regresyonu (HGB)
 │   ├── quantile_models.pkl              P50 / P90 israf risk tavanı modelleri
-│   ├── food_waste_classifier_model.pkl  İsraf nedeni sınıflandırıcı (%82.4)
+│   ├── food_waste_classifier_model.pkl  İsraf nedeni sınıflandırıcı
 │   └── comparison/
 │       ├── demand_models_comparison.pkl Talep kıyaslama modelleri
 │       ├── talep_model_karsilastirma.csv Talep modelleri karşılaştırma tablosu

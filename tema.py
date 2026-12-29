@@ -1,8 +1,6 @@
 """
-Yemekhane Üretim Planı — Tasarım Sistemi ve Tema Modülü
-=======================================================
-Apple / Linear disiplininde, sade, ferah, projeksiyona uygun açık ve koyu tema
-tanımları, ortak Plotly şablonu ve yalın HTML bileşenleri.
+Tasarım sistemi, açık/koyu tema CSS'i, kart bileşenleri ve Plotly grafikleri.
+Fonksiyonlar sayfa yüklenişindeki çalışma sırasına göre dizilmiştir.
 """
 
 import html
@@ -12,126 +10,126 @@ import plotly.graph_objects as go
 import streamlit as st
 
 # ==============================================================================
-# 1. RENK PALETLERİ (YALNIZCA 6 ANA RENK + OPASİTE TÜREVLERİ)
+# 1. RENK PALETLERİ VE GENEL GÖRSEL AYARLAR
 # ==============================================================================
-THEMES = {
-    "light": {
-        "bg": "#FFFFFF",
-        "surface": "#F5F6F4",
-        "text": "#17201B",
-        "muted": "#5F6B64",
-        "accent": "#1F6F50",
+# Açık ve koyu tema için ortak renk sözlükleri.
+TEMALAR = {
+    "acik": {
+        "arka_plan": "#FFFFFF",
+        "yuzey": "#F5F6F4",
+        "metin": "#17201B",
+        "soluk": "#5F6B64",
+        "vurgu": "#1F6F50",
         "risk": "#B4432F",
-        "border": "rgba(23, 32, 27, 0.10)",
-        "border_strong": "rgba(23, 32, 27, 0.18)",
-        "grid": "rgba(23, 32, 27, 0.07)",
-        "bar_bg": "rgba(23, 32, 27, 0.06)",
-        "accent_soft": "rgba(31, 111, 80, 0.12)",
-        "risk_soft": "rgba(180, 67, 47, 0.10)",
-        "hover_bg": "#17201B",
-        "hover_text": "#FFFFFF",
-        "on_accent": "#FFFFFF",
+        "kenarlik": "rgba(23, 32, 27, 0.10)",
+        "kenarlik_guclu": "rgba(23, 32, 27, 0.18)",
+        "izgara": "rgba(23, 32, 27, 0.07)",
+        "cubuk_arka_plan": "rgba(23, 32, 27, 0.06)",
+        "vurgu_yumusak": "rgba(31, 111, 80, 0.12)",
+        "risk_yumusak": "rgba(180, 67, 47, 0.10)",
+        "uzerinde_arka_plan": "#17201B",
+        "uzerinde_metin": "#FFFFFF",
+        "vurgu_uzeri": "#FFFFFF",
     },
-    "dark": {
-        "bg": "#111613",
-        "surface": "#18201B",
-        "text": "#EEF2EF",
-        "muted": "#9AA69F",
-        "accent": "#38A177",
+    "koyu": {
+        "arka_plan": "#111613",
+        "yuzey": "#18201B",
+        "metin": "#EEF2EF",
+        "soluk": "#9AA69F",
+        "vurgu": "#38A177",
         "risk": "#E06C58",
-        "border": "rgba(238, 242, 239, 0.10)",
-        "border_strong": "rgba(238, 242, 239, 0.18)",
-        "grid": "rgba(238, 242, 239, 0.07)",
-        "bar_bg": "rgba(238, 242, 239, 0.08)",
-        "accent_soft": "rgba(56, 161, 119, 0.18)",
-        "risk_soft": "rgba(224, 108, 88, 0.16)",
-        "hover_bg": "#EEF2EF",
-        "hover_text": "#111613",
-        "on_accent": "#FFFFFF",
+        "kenarlik": "rgba(238, 242, 239, 0.10)",
+        "kenarlik_guclu": "rgba(238, 242, 239, 0.18)",
+        "izgara": "rgba(238, 242, 239, 0.07)",
+        "cubuk_arka_plan": "rgba(238, 242, 239, 0.08)",
+        "vurgu_yumusak": "rgba(56, 161, 119, 0.18)",
+        "risk_yumusak": "rgba(224, 108, 88, 0.16)",
+        "uzerinde_arka_plan": "#EEF2EF",
+        "uzerinde_metin": "#111613",
+        "vurgu_uzeri": "#FFFFFF",
     },
 }
 
-FONT_STACK = "'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
+# Ortak yazı tipi ve Plotly etkileşim ayarları.
+YAZI_TIPI = "'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+GRAFIK_AYARI = {"displayModeBar": False, "responsive": True}
 
 
-def get_theme(mode: str = "light") -> dict:
-    return THEMES["dark"] if mode == "dark" else THEMES["light"]
-
-
-# ==============================================================================
-# 2. ORTAK PLOTLY TEMASI
-# ==============================================================================
-def get_plot_layout(theme: dict, height: int = 300, orientation: str = "h") -> dict:
-    """Tüm grafikler için tek ortak, sade Plotly düzeni."""
-    x_grid = orientation == "h"
-    y_grid = orientation != "h"
-    return dict(
-        margin=dict(l=8, r=48 if orientation == "h" else 20, t=28, b=8),
-        height=height,
-        font=dict(family=FONT_STACK, size=14, color=theme["text"]),
-        title=dict(font=dict(family=FONT_STACK, size=15, color=theme["text"]), x=0.0, xanchor="left"),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(
-            showgrid=x_grid,
-            gridcolor=theme["grid"],
-            zeroline=False,
-            showline=False,
-            tickfont=dict(size=13, color=theme["muted"]),
-            title_font=dict(size=13, color=theme["muted"]),
-        ),
-        yaxis=dict(
-            showgrid=y_grid,
-            gridcolor=theme["grid"],
-            zeroline=False,
-            showline=False,
-            tickfont=dict(size=13, color=theme["text"]),
-            title_font=dict(size=13, color=theme["muted"]),
-        ),
-        hoverlabel=dict(
-            bgcolor=theme["hover_bg"],
-            bordercolor=theme["hover_bg"],
-            font=dict(family=FONT_STACK, size=13, color=theme["hover_text"]),
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="left",
-            x=0,
-            font=dict(size=13, color=theme["muted"]),
-            title_text="",
-        ),
+def sayfa_ve_temayi_kur() -> dict:
+    """Sayfa ayarını, tema seçiciyi, CSS'i ve üst başlığı başlatır."""
+    # 1. Geniş sayfa düzenini ve başlığı ayarla.
+    st.set_page_config(
+        page_title="Yemekhane Üretim Planı",
+        layout="wide",
+        initial_sidebar_state="collapsed",
     )
+    if "tema_modu" not in st.session_state:
+        st.session_state["tema_modu"] = "acik"
+
+    # 2. Sağ üstte açık/koyu tema seçiciyi çiz.
+    ust_sol, ust_sag = st.columns([4.2, 1], vertical_alignment="center")
+    with ust_sag:
+        secilen = st.segmented_control(
+            "Tema",
+            options=["acik", "koyu"],
+            default=st.session_state["tema_modu"],
+            format_func=lambda m: ":material/light_mode:" if m == "acik" else ":material/dark_mode:",
+            label_visibility="collapsed",
+            key="tema_secici",
+        )
+        if secilen is not None:
+            st.session_state["tema_modu"] = secilen
+
+    # 3. Seçili temanın renk paletini al ve CSS stillerini uygula.
+    mod = st.session_state["tema_modu"]
+    aktif_tema = tema_al(mod)
+    tema_css_uygula(mod)
+
+    # 4. Sol üstte uygulama başlığını çiz.
+    with ust_sol:
+        st.markdown(
+            '<div class="yp-brand">'
+            '<h1 class="yp-title">Yemekhane Üretim Planı</h1>'
+            '<p class="yp-subtitle">Günlük talep tahmini, israf riski ve maliyet optimizasyonu</p>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+    return aktif_tema
+
+
+def tema_al(mod: str = "acik") -> dict:
+    """Seçili moda göre açık veya koyu renk paletini döndürür."""
+    return TEMALAR["koyu"] if mod == "koyu" else TEMALAR["acik"]
 
 
 # ==============================================================================
-# 3. RAFİNE MİNİMAL CSS (OTOMATİK CLASS ADI YOK)
+# 2. RAFİNE MİNİMAL CSS
 # ==============================================================================
-def apply_theme_css(mode: str = "light"):
-    t = get_theme(mode)
-    if mode == "dark":
-        contour_stroke = "%2338A177"
-        contour_op = "0.14"
-        glow_top = "rgba(56, 161, 119, 0.16)"
-        glow_br = "rgba(224, 108, 88, 0.06)"
-        glass_surface = "rgba(24, 32, 27, 0.74)"
-        glass_bg = "rgba(17, 22, 19, 0.72)"
-        specular = "rgba(238, 242, 239, 0.09)"
+def tema_css_uygula(mod: str = "acik"):
+    """Aktif temaya göre arka plan, kart, form ve tablo CSS'ini sayfaya basar."""
+    t = tema_al(mod)
+    renk_semasi = "dark" if mod == "koyu" else "light"
+    if mod == "koyu":
+        kontur_rengi = "%2338A177"
+        kontur_op = "0.14"
+        parilti_ust = "rgba(56, 161, 119, 0.16)"
+        parilti_alt = "rgba(224, 108, 88, 0.06)"
+        cam_yuzey = "rgba(24, 32, 27, 0.74)"
+        cam_arka_plan = "rgba(17, 22, 19, 0.72)"
+        isik_yansima = "rgba(238, 242, 239, 0.09)"
     else:
-        contour_stroke = "%231F6F50"
-        contour_op = "0.11"
-        glow_top = "rgba(31, 111, 80, 0.10)"
-        glow_br = "rgba(180, 67, 47, 0.045)"
-        glass_surface = "rgba(245, 246, 244, 0.78)"
-        glass_bg = "rgba(255, 255, 255, 0.76)"
-        specular = "rgba(255, 255, 255, 0.85)"
+        kontur_rengi = "%231F6F50"
+        kontur_op = "0.11"
+        parilti_ust = "rgba(31, 111, 80, 0.10)"
+        parilti_alt = "rgba(180, 67, 47, 0.045)"
+        cam_yuzey = "rgba(245, 246, 244, 0.78)"
+        cam_arka_plan = "rgba(255, 255, 255, 0.76)"
+        isik_yansima = "rgba(255, 255, 255, 0.85)"
 
     # Sürdürülebilirlik / Yeşil Kampüs temasına uygun tam kesintisiz (seamless) topografik kontur SVG deseni
-    contour_svg = (
+    kontur_svg = (
         f"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E"
-        f"%3Cg fill='none' stroke='{contour_stroke}' stroke-width='1.15' stroke-opacity='{contour_op}'%3E"
+        f"%3Cg fill='none' stroke='{kontur_rengi}' stroke-width='1.15' stroke-opacity='{kontur_op}'%3E"
         f"%3Cpath d='M0 40 C 120 0, 360 80, 480 40'/%3E"
         f"%3Cpath d='M0 120 C 120 80, 360 160, 480 120'/%3E"
         f"%3Cpath d='M0 200 C 120 160, 360 240, 480 200'/%3E"
@@ -146,28 +144,28 @@ def apply_theme_css(mode: str = "light"):
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&subset=latin-ext&display=swap');
 
         :root {{
-            --yp-bg: {t["bg"]};
-            --yp-surface: {t["surface"]};
-            --yp-glass: {glass_surface};
-            --yp-glass-bg: {glass_bg};
-            --yp-text: {t["text"]};
-            --yp-muted: {t["muted"]};
-            --yp-accent: {t["accent"]};
+            --yp-bg: {t["arka_plan"]};
+            --yp-surface: {t["yuzey"]};
+            --yp-glass: {cam_yuzey};
+            --yp-glass-bg: {cam_arka_plan};
+            --yp-text: {t["metin"]};
+            --yp-muted: {t["soluk"]};
+            --yp-accent: {t["vurgu"]};
             --yp-risk: {t["risk"]};
-            --yp-border: {t["border"]};
-            --yp-border-strong: {t["border_strong"]};
-            --background-color: {t["bg"]};
-            --secondary-background-color: {t["surface"]};
-            --text-color: {t["text"]};
-            --primary-color: {t["accent"]};
+            --yp-border: {t["kenarlik"]};
+            --yp-border-strong: {t["kenarlik_guclu"]};
+            --background-color: {t["arka_plan"]};
+            --secondary-background-color: {t["yuzey"]};
+            --text-color: {t["metin"]};
+            --primary-color: {t["vurgu"]};
         }}
 
         html, body, [data-testid="stApp"] {{
             background-color: var(--yp-bg) !important;
             color: var(--yp-text) !important;
-            font-family: {FONT_STACK} !important;
+            font-family: {YAZI_TIPI} !important;
             font-size: 16px;
-            color-scheme: {mode};
+            color-scheme: {renk_semasi};
             -webkit-font-smoothing: antialiased;
         }}
 
@@ -175,14 +173,14 @@ def apply_theme_css(mode: str = "light"):
         [data-testid="stAppViewContainer"] {{
             background-color: var(--yp-bg) !important;
             background-image:
-                radial-gradient(ellipse 72% 45% at 50% -8%, {glow_top}, transparent 70%),
-                radial-gradient(ellipse 45% 40% at 92% 96%, {glow_br}, transparent 70%),
-                url("{contour_svg}") !important;
+                radial-gradient(ellipse 72% 45% at 50% -8%, {parilti_ust}, transparent 70%),
+                radial-gradient(ellipse 45% 40% at 92% 96%, {parilti_alt}, transparent 70%),
+                url("{kontur_svg}") !important;
             background-size: 100% 100%, 100% 100%, 480px 480px !important;
             background-position: top center, bottom right, 0 0 !important;
             background-attachment: fixed !important;
             color: var(--yp-text) !important;
-            font-family: {FONT_STACK} !important;
+            font-family: {YAZI_TIPI} !important;
         }}
 
         /* Üst Streamlit barını sadeleştir (Deploy yazısını gizle, arka plan kesintisiz aksın) */
@@ -210,7 +208,7 @@ def apply_theme_css(mode: str = "light"):
         }}
 
         p, li, label, span, div {{
-            font-family: {FONT_STACK};
+            font-family: {YAZI_TIPI};
         }}
 
         /* Gövde metinleri en az 16px */
@@ -438,7 +436,7 @@ def apply_theme_css(mode: str = "light"):
         }}
         [data-testid="stButtonGroup"] button:hover {{
             color: var(--yp-text) !important;
-            background-color: {t["bar_bg"]} !important;
+            background-color: {t["cubuk_arka_plan"]} !important;
         }}
         [data-testid="stButtonGroup"] button p,
         [data-testid="stButtonGroup"] button span {{
@@ -466,7 +464,7 @@ def apply_theme_css(mode: str = "light"):
 
         /* Özel ince kaydırma çubuğu ve metin seçim rengi */
         ::selection {{
-            background-color: {t["accent_soft"]};
+            background-color: {t["vurgu_yumusak"]};
             color: var(--yp-text);
         }}
         ::-webkit-scrollbar {{
@@ -491,7 +489,7 @@ def apply_theme_css(mode: str = "light"):
             background-color: var(--yp-glass) !important;
             backdrop-filter: blur(12px) saturate(115%) !important;
             -webkit-backdrop-filter: blur(12px) saturate(115%) !important;
-            box-shadow: inset 0 1px 0 {specular} !important;
+            box-shadow: inset 0 1px 0 {isik_yansima} !important;
             padding: 4px !important;
         }}
 
@@ -516,13 +514,13 @@ def apply_theme_css(mode: str = "light"):
         [role="tab"]:hover,
         [data-baseweb="tab"]:hover {{
             color: var(--yp-text) !important;
-            background-color: {t["bar_bg"]} !important;
+            background-color: {t["cubuk_arka_plan"]} !important;
         }}
         [role="tab"][aria-selected="true"],
         [data-baseweb="tab"][aria-selected="true"] {{
             color: var(--yp-accent) !important;
             font-weight: 600 !important;
-            background: linear-gradient(180deg, transparent 0%, {t["accent_soft"]} 100%) !important;
+            background: linear-gradient(180deg, transparent 0%, {t["vurgu_yumusak"]} 100%) !important;
             border-bottom: 2px solid var(--yp-accent) !important;
         }}
         [data-baseweb="tab-highlight"] {{
@@ -533,7 +531,7 @@ def apply_theme_css(mode: str = "light"):
         /* Butonlar (gradyansız, gölgesiz, net) */
         [data-testid="stBaseButton-primary"] {{
             background-color: var(--yp-accent) !important;
-            color: {t["on_accent"]} !important;
+            color: {t["vurgu_uzeri"]} !important;
             border: 1px solid var(--yp-accent) !important;
             border-radius: 10px !important;
             font-size: 16px !important;
@@ -543,7 +541,7 @@ def apply_theme_css(mode: str = "light"):
         }}
         [data-testid="stBaseButton-primary"] p,
         [data-testid="stBaseButton-primary"] span {{
-            color: {t["on_accent"]} !important;
+            color: {t["vurgu_uzeri"]} !important;
             font-weight: 600 !important;
         }}
         [data-testid="stBaseButton-secondary"] {{
@@ -644,16 +642,16 @@ def apply_theme_css(mode: str = "light"):
             font-weight: 600;
             padding: 3px 10px;
             border-radius: 999px;
-            background-color: {t["accent_soft"]};
+            background-color: {t["vurgu_yumusak"]};
             color: var(--yp-accent);
             font-variant-numeric: tabular-nums;
         }}
         .yp-pill.muted {{
-            background-color: {t["bar_bg"]};
+            background-color: {t["cubuk_arka_plan"]};
             color: var(--yp-muted);
         }}
         .yp-pill.risk {{
-            background-color: {t["risk_soft"]};
+            background-color: {t["risk_yumusak"]};
             color: var(--yp-risk);
         }}
         .yp-hero-num {{
@@ -704,7 +702,7 @@ def apply_theme_css(mode: str = "light"):
             background-color: var(--yp-glass);
             backdrop-filter: blur(12px) saturate(115%);
             -webkit-backdrop-filter: blur(12px) saturate(115%);
-            box-shadow: inset 0 1px 0 {specular};
+            box-shadow: inset 0 1px 0 {isik_yansima};
             border: 1px solid var(--yp-border);
             border-radius: 12px;
             padding: 18px 20px;
@@ -714,7 +712,7 @@ def apply_theme_css(mode: str = "light"):
             width: 100%;
             height: 4px;
             border-radius: 999px;
-            background-color: {t["bar_bg"]};
+            background-color: {t["cubuk_arka_plan"]};
             margin-top: 10px;
             overflow: hidden;
         }}
@@ -725,7 +723,7 @@ def apply_theme_css(mode: str = "light"):
             animation: yp-bar-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
         }}
         .yp-risk-fill.risk {{ background-color: var(--yp-risk); }}
-        .yp-risk-fill.accent {{ background-color: var(--yp-accent); }}
+        .yp-risk-fill.vurgu {{ background-color: var(--yp-accent); }}
         .yp-card-head-row {{
             display: flex;
             align-items: center;
@@ -759,7 +757,7 @@ def apply_theme_css(mode: str = "light"):
             font-variant-numeric: tabular-nums;
             line-height: 1.1;
         }}
-        .yp-stat-val.accent {{ color: var(--yp-accent); }}
+        .yp-stat-val.vurgu {{ color: var(--yp-accent); }}
         .yp-stat-val.risk {{ color: var(--yp-risk); }}
         .yp-stat-note {{
             font-size: 13px;
@@ -780,11 +778,11 @@ def apply_theme_css(mode: str = "light"):
             margin: 16px 0;
         }}
         .yp-notice.risk {{
-            background-color: {t["risk_soft"]};
+            background-color: {t["risk_yumusak"]};
             border-color: var(--yp-risk);
         }}
-        .yp-notice.accent {{
-            background-color: {t["accent_soft"]};
+        .yp-notice.vurgu {{
+            background-color: {t["vurgu_yumusak"]};
             border-color: var(--yp-accent);
         }}
         .yp-card-head {{
@@ -815,7 +813,7 @@ def apply_theme_css(mode: str = "light"):
             position: relative;
             height: 24px;
             width: 100%;
-            background-color: {t["bar_bg"]};
+            background-color: {t["cubuk_arka_plan"]};
             border-radius: 8px;
             overflow: hidden;
             display: flex;
@@ -826,7 +824,7 @@ def apply_theme_css(mode: str = "light"):
         }}
         .yp-seg-surplus {{
             height: 100%;
-            background-color: {t["accent_soft"]};
+            background-color: {t["vurgu_yumusak"]};
             border-left: 2px solid var(--yp-surface);
         }}
         .yp-seg-waste-overlay {{
@@ -865,13 +863,6 @@ def apply_theme_css(mode: str = "light"):
             border-bottom: none;
             padding-bottom: 4px;
         }}
-        .yp-rescue-idx {{
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--yp-muted);
-            font-variant-numeric: tabular-nums;
-            padding-top: 2px;
-        }}
         .yp-rescue-title {{
             font-size: 15px;
             font-weight: 600;
@@ -888,17 +879,6 @@ def apply_theme_css(mode: str = "light"):
             color: var(--yp-muted);
             margin-top: 3px;
             line-height: 1.45;
-        }}
-        .yp-footer {{
-            margin-top: 40px;
-            padding-top: 16px;
-            border-top: 1px solid var(--yp-border);
-            font-size: 13px;
-            color: var(--yp-muted);
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
         }}
 
         /* --- SAKİN MİKRO-ANİMASYONLAR & İLLÜSTRASYON ÇERÇEVELERİ --- */
@@ -1025,7 +1005,7 @@ def apply_theme_css(mode: str = "light"):
         [data-testid="stDateInputField"]:focus-within,
         [data-testid="stNumberInputContainer"]:focus-within {{
             border-color: var(--yp-accent) !important;
-            box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
+            box-shadow: 0 0 0 2px {t["vurgu_yumusak"]} !important;
         }}
         [data-testid="stBaseButton-primary"],
         [data-testid="stBaseButton-secondary"],
@@ -1132,98 +1112,107 @@ def apply_theme_css(mode: str = "light"):
 
 
 # ==============================================================================
-# 4. YALIN BİLEŞENLER
+# 3. YERLEŞİM VE KART BİLEŞENLERİ (ÇALIŞMA SIRASINA GÖRE)
 # ==============================================================================
-def stat_card(
-    label: str,
-    value: str,
-    note: str = "",
-    tone: str = "",
-    delay: int = 0,
-    bar_pct: float | None = None,
-    bar_tone: str = "risk",
-) -> str:
-    """Sade, gölgesiz, sol kenarlıksız rafine metrik kutusu (opsiyonel 4px risk çubuğuyla)."""
-    cls = f"yp-stat-val {tone}".strip()
-    delay_cls = f" yp-delay-{delay}" if delay in (1, 2, 3) else ""
-    bar_html = ""
-    if bar_pct is not None:
-        clamped = max(4.0, min(100.0, float(bar_pct)))
-        bar_html = f'<div class="yp-risk-track"><div class="yp-risk-fill {bar_tone}" style="width:{clamped:.1f}%;"></div></div>'
-    note_html = f'<div class="yp-stat-note">{html.escape(note)}</div>' if note else ""
-    return (
-        f'<div class="yp-stat{delay_cls}">'
-        f'<div class="yp-stat-lbl">{html.escape(label)}</div>'
-        f'<div class="{cls}">{html.escape(value)}</div>'
-        f'{bar_html}'
-        f'{note_html}'
-        f'</div>'
+def bosluk_ekle(yukseklik: int = 16):
+    """Bileşenler arasına dikey piksel boşluğu ekler."""
+    st.markdown(f'<div style="height:{yukseklik}px;"></div>', unsafe_allow_html=True)
+
+
+def bildirim_ciz(metin: str, ton: str = ""):
+    """Bilgi, uyarı veya özet kutusu çizer."""
+    sinif = f"yp-notice {ton}".strip()
+    st.markdown(f'<div class="{sinif}">{metin}</div>', unsafe_allow_html=True)
+
+
+def ust_etiket_ciz(metin: str):
+    """Kartların üstündeki küçük büyük-harf bölüm etiketini çizer."""
+    st.markdown(f'<div class="yp-kicker">{html.escape(metin)}</div>', unsafe_allow_html=True)
+
+
+def takvim_bilgisi_ciz(takvim_notu: str, tarih_metni: str, hava_anahtari: str = "Sunny"):
+    """Gün tipi, hava ikonu ve tarih satırını çizer."""
+    st.markdown(
+        f'<div class="yp-meta-line">'
+        f'<span class="yp-meta-chip">{_hava_ikonu(hava_anahtari)}<span>{html.escape(takvim_notu)}</span></span>'
+        f'<span>{html.escape(tarih_metni)}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
     )
 
 
-def notice_box(text: str, tone: str = "") -> str:
-    """Sade uyarı veya özet kutusu."""
-    cls = f"yp-notice {tone}".strip()
-    return f'<div class="{cls}">{text}</div>'
+def ana_ozet_ciz(
+    uretim_miktari: float,
+    beklenen_talep: float,
+    planlanan_fazlalik: float,
+    karsilama_orani: float,
+    elle_girildi: bool,
+    cubuk_israfi: float | None,
+    aktif_tema: dict,
+    kategori_anahtari: str = "Prepared Food",
+):
+    """Ana cevap kartının üst başlığını, menü illüstrasyonunu, KPI şeridini ve üretim dengesini çizer."""
+    etiket_metni = "Planlanan üretim" if elle_girildi else "Önerilen üretim"
+    rozet_sinifi = "yp-pill muted" if elle_girildi else "yp-pill"
+    nabiz_html = "" if elle_girildi else '<span class="yp-pulse-dot"></span>'
+    rozet_metni = "Elle güncellendi" if elle_girildi else "%9 emniyet payı dahil"
+    fark_isareti = "+" if planlanan_fazlalik >= 0 else ""
+
+    st.markdown(
+        f'<div class="yp-hero-top">'
+        f'<div class="yp-kicker" style="margin-bottom:0;">{etiket_metni}</div>'
+        f'<span class="{rozet_sinifi}">{nabiz_html}{rozet_metni}</span>'
+        f'</div>'
+        f'<div class="yp-hero-main">'
+        f'<div class="yp-hero-num">{uretim_miktari:.1f} <span class="yp-hero-unit">kg pişirin</span></div>'
+        f'<div class="yp-menu-art" title="{html.escape(kategori_anahtari)}">{_menu_ikonu(kategori_anahtari, aktif_tema)}</div>'
+        f'</div>'
+        f'<div class="yp-kpi-strip">'
+        f'<div><div class="yp-kpi-item-lbl">Beklenen talep</div>'
+        f'<div class="yp-kpi-item-val">{beklenen_talep:.1f} kg</div></div>'
+        f'<div><div class="yp-kpi-item-lbl">Planlanan fark</div>'
+        f'<div class="yp-kpi-item-val">{fark_isareti}{planlanan_fazlalik:.1f} kg</div></div>'
+        f'<div><div class="yp-kpi-item-lbl">Karşılama oranı</div>'
+        f'<div class="yp-kpi-item-val">%{karsilama_orani * 100:.0f}</div></div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        _uretim_dengesi_cubugu(beklenen_talep, uretim_miktari, cubuk_israfi, aktif_tema),
+        unsafe_allow_html=True,
+    )
 
 
-def _head_svg(icon_name: str) -> str:
-    icons = {
-        "sliders": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
-        "trend": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
-        "layers": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
-        "chart": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-        "spark": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>',
-        "leaf": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
-    }
-    return icons.get(icon_name, "")
-
-
-def card_header(title: str, subtitle: str = "", icon: str = "") -> str:
-    sub_html = f'<div class="yp-card-sub" style="margin-bottom:0;">{html.escape(subtitle)}</div>' if subtitle else ""
-    if icon and _head_svg(icon):
-        return (
-            f'<div class="yp-card-head-row">'
-            f'<div class="yp-head-icon">{_head_svg(icon)}</div>'
-            f'<div><div class="yp-card-head">{html.escape(title)}</div>{sub_html}</div>'
-            f'</div>'
-        )
-    sub_plain = f'<div class="yp-card-sub">{html.escape(subtitle)}</div>' if subtitle else ""
-    return f'<div class="yp-card-head">{html.escape(title)}</div>{sub_plain}'
-
-
-def production_balance_bar(
-    demand: float,
-    planned: float,
-    waste: float | None,
-    theme: dict,
+def _uretim_dengesi_cubugu(
+    talep: float,
+    planlanan: float,
+    israf: float | None,
+    aktif_tema: dict,
 ) -> str:
-    """
-    İmza öğe: Talep, planlanan üretim ve tahmini israfı tek kg ekseninde
-    gösteren yatay 'üretim dengesi' çubuğu.
-    """
-    scale_max = max(demand, planned, 1.0)
-    demand_pct = min(100.0, (demand / scale_max) * 100.0)
-    planned_pct = min(100.0, (planned / scale_max) * 100.0)
-    surplus_pct = max(0.0, planned_pct - demand_pct)
+    """Talep, planlanan üretim ve tahmini israfı tek kg ekseninde gösteren yatay çubuk."""
+    olcek_ust = max(talep, planlanan, 1.0)
+    talep_yuzde = min(100.0, (talep / olcek_ust) * 100.0)
+    planlanan_yuzde = min(100.0, (planlanan / olcek_ust) * 100.0)
+    fazla_yuzde = max(0.0, planlanan_yuzde - talep_yuzde)
 
-    waste_bar_html = ""
-    if waste is not None and waste > 0:
-        waste_pct = min(planned_pct, (waste / scale_max) * 100.0)
-        right_offset = max(0.0, 100.0 - planned_pct)
-        waste_bar_html = (
+    israf_cubugu_html = ""
+    if israf is not None and israf > 0:
+        israf_yuzde = min(planlanan_yuzde, (israf / olcek_ust) * 100.0)
+        sag_bosluk = max(0.0, 100.0 - planlanan_yuzde)
+        israf_cubugu_html = (
             f'<div class="yp-seg-waste-overlay" '
-            f'style="width:{waste_pct:.2f}%; right:{right_offset:.2f}%;"></div>'
+            f'style="width:{israf_yuzde:.2f}%; right:{sag_bosluk:.2f}%;"></div>'
         )
 
-    if waste is not None:
-        waste_legend = (
-            f'<span><span class="yp-dot" style="background:{theme["risk"]};"></span>'
-            f'Tahmini israf: <strong>{waste:.1f} kg</strong></span>'
+    if israf is not None:
+        israf_aciklama = (
+            f'<span><span class="yp-dot" style="background:{aktif_tema["risk"]};"></span>'
+            f'Tahmini israf: <strong>{israf:.1f} kg</strong></span>'
         )
     else:
-        waste_legend = (
-            f'<span><span class="yp-dot" style="background:{theme["bar_bg"]}; border:1px solid {theme["border_strong"]};"></span>'
+        israf_aciklama = (
+            f'<span><span class="yp-dot" style="background:{aktif_tema["cubuk_arka_plan"]}; '
+            f'border:1px solid {aktif_tema["kenarlik_guclu"]};"></span>'
             f'Tahmini israf: hesaplanmadı</span>'
         )
 
@@ -1231,229 +1220,169 @@ def production_balance_bar(
         f'<div class="yp-balance-wrap">'
         f'<div class="yp-balance-header">'
         f'<span>Üretim dengesi</span>'
-        f'<span style="font-variant-numeric: tabular-nums;">0 — {scale_max:.1f} kg</span>'
+        f'<span style="font-variant-numeric: tabular-nums;">0 — {olcek_ust:.1f} kg</span>'
         f'</div>'
         f'<div class="yp-balance-track">'
-        f'<div class="yp-seg-demand" style="width:{demand_pct:.2f}%;"></div>'
-        f'<div class="yp-seg-surplus" style="width:{surplus_pct:.2f}%;"></div>'
-        f'{waste_bar_html}'
+        f'<div class="yp-seg-demand" style="width:{talep_yuzde:.2f}%;"></div>'
+        f'<div class="yp-seg-surplus" style="width:{fazla_yuzde:.2f}%;"></div>'
+        f'{israf_cubugu_html}'
         f'</div>'
         f'<div class="yp-balance-legend">'
-        f'<span><span class="yp-dot" style="background:{theme["accent"]};"></span>Talep: <strong>{demand:.1f} kg</strong></span>'
-        f'<span><span class="yp-dot" style="background:{theme["accent_soft"]}; border:1px solid {theme["accent"]};"></span>Planlanan: <strong>{planned:.1f} kg</strong></span>'
-        f'{waste_legend}'
+        f'<span><span class="yp-dot" style="background:{aktif_tema["vurgu"]};"></span>Talep: <strong>{talep:.1f} kg</strong></span>'
+        f'<span><span class="yp-dot" style="background:{aktif_tema["vurgu_yumusak"]}; border:1px solid {aktif_tema["vurgu"]};"></span>Planlanan: <strong>{planlanan:.1f} kg</strong></span>'
+        f'{israf_aciklama}'
         f'</div>'
         f'</div>'
     )
 
 
-def render_table(
-    df,
-    lower_is_better: tuple[str, ...] = (),
-    higher_is_better: tuple[str, ...] = (),
-    highlight_contains: str = "HistGradientBoosting",
-) -> str:
-    """Açık ve koyu tema ile tam uyumlu, tabular rakamlı minimal HTML tablo."""
-    cols = list(df.columns)
-    best_vals: dict[str, float] = {}
-    for col in lower_is_better:
-        if col in df.columns:
-            nums = [float(v) for v in df[col] if _is_number(v)]
-            if nums:
-                best_vals[col] = min(nums)
-    for col in higher_is_better:
-        if col in df.columns:
-            nums = [float(v) for v in df[col] if _is_number(v)]
-            if nums:
-                best_vals[col] = max(nums)
-
-    thead = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols)
-    rows_html = []
-    for _, row in df.iterrows():
-        first_val = str(row[cols[0]])
-        row_cls = ' class="yp-row-highlight"' if (highlight_contains and highlight_contains in first_val) else ""
-        cells = []
-        for c in cols:
-            val = row[c]
-            is_best = (
-                c in best_vals
-                and _is_number(val)
-                and abs(float(val) - best_vals[c]) < 1e-9
-            )
-            cell_cls = ' class="yp-cell-best"' if is_best else ""
-            if isinstance(val, float):
-                disp = f"{val:.3f}".rstrip("0").rstrip(".") if abs(val) < 100 else f"{val:.2f}"
-                if "." not in disp and c != "Eğitim Süresi (s)":
-                    disp = f"{val:.2f}"
-            else:
-                disp = str(val)
-            cells.append(f"<td{cell_cls}>{html.escape(disp)}</td>")
-        rows_html.append(f"<tr{row_cls}>{''.join(cells)}</tr>")
-
-    return (
-        f'<div class="yp-table-wrap">'
-        f'<table class="yp-table">'
-        f'<thead><tr>{thead}</tr></thead>'
-        f'<tbody>{"".join(rows_html)}</tbody>'
-        f'</table>'
-        f'</div>'
-    )
-
-
-def _is_number(val) -> bool:
-    try:
-        if isinstance(val, bool):
-            return False
-        f = float(val)
-        return f == f  # NaN kontrolü
-    except (TypeError, ValueError):
-        return False
-
-
-def render_footer():
-    st.markdown(
-        '<div class="yp-footer">'
-        '<span>Yemekhane Üretim Planı</span>'
-        '<span>TÜBİTAK 2209-A · Burdur Mehmet Akif Ersoy Üniversitesi</span>'
-        '</div>',
+def metrik_karti_ciz(
+    kapsayici,
+    etiket: str,
+    deger: str,
+    not_metni: str = "",
+    ton: str = "",
+    gecikme: int = 0,
+    cubuk_yuzdesi: float | None = None,
+    cubuk_tonu: str = "risk",
+):
+    """Rafine metrik kutusu (opsiyonel 4px risk çubuğuyla)."""
+    deger_sinifi = f"yp-stat-val {ton}".strip()
+    gecikme_sinifi = f" yp-delay-{gecikme}" if gecikme in (1, 2, 3) else ""
+    cubuk_html = ""
+    if cubuk_yuzdesi is not None:
+        sinirli = max(4.0, min(100.0, float(cubuk_yuzdesi)))
+        cubuk_html = f'<div class="yp-risk-track"><div class="yp-risk-fill {cubuk_tonu}" style="width:{sinirli:.1f}%;"></div></div>'
+    not_html = f'<div class="yp-stat-note">{html.escape(not_metni)}</div>' if not_metni else ""
+    kapsayici.markdown(
+        f'<div class="yp-stat{gecikme_sinifi}">'
+        f'<div class="yp-stat-lbl">{html.escape(etiket)}</div>'
+        f'<div class="{deger_sinifi}">{html.escape(deger)}</div>'
+        f'{cubuk_html}'
+        f'{not_html}'
+        f'</div>',
         unsafe_allow_html=True,
     )
 
 
-# ==============================================================================
-# 5. YÜKSEK SEVİYELİ SAYFA VE KART BİLEŞENLERİ
-# ==============================================================================
-def setup_page_and_theme() -> dict:
-    """Sayfa yapılandırmasını, tema seçiciyi, CSS'i ve üst başlığı başlatır."""
-    st.set_page_config(
-        page_title="Yemekhane Üretim Planı",
-        layout="wide",
-        initial_sidebar_state="collapsed",
+def kart_basligi_ciz(baslik: str, alt_baslik: str = "", ikon: str = ""):
+    """Kart başlığını, alt açıklamasını ve varsa sol ikonunu çizer."""
+    svg = _baslik_ikonu(ikon) if ikon else ""
+    if svg:
+        alt_html = f'<div class="yp-card-sub" style="margin-bottom:0;">{html.escape(alt_baslik)}</div>' if alt_baslik else ""
+        icerik = (
+            f'<div class="yp-card-head-row">'
+            f'<div class="yp-head-icon">{svg}</div>'
+            f'<div><div class="yp-card-head">{html.escape(baslik)}</div>{alt_html}</div>'
+            f'</div>'
+        )
+    else:
+        alt_duz = f'<div class="yp-card-sub">{html.escape(alt_baslik)}</div>' if alt_baslik else ""
+        icerik = f'<div class="yp-card-head">{html.escape(baslik)}</div>{alt_duz}'
+    st.markdown(icerik, unsafe_allow_html=True)
+
+
+def kurtarma_listesi_ciz(oneriler: list[dict], israf_kg: float):
+    """İkinci Hayat önerilerini özel SVG ikonlu ve durum rozetli liste olarak çizer."""
+    if not oneriler:
+        bildirim_ciz("Bu menü kategorisi için tanımlı değerlendirme önerisi bulunamadı.")
+        return
+    satirlar = []
+    for oge in oneriler:
+        asgari_altinda = israf_kg < oge["asgari_miktar"]
+        if asgari_altinda:
+            rozet_sinifi = "yp-pill muted"
+            rozet_metni = f"Asgari {oge['asgari_miktar']} kg gerekir · tahmini israf ({israf_kg:.1f} kg) bunun altında"
+        else:
+            rozet_sinifi = "yp-pill"
+            rozet_metni = f"Uygun · asgari {oge['asgari_miktar']} kg"
+        satirlar.append(
+            f'<div class="yp-rescue-row">'
+            f'<div class="yp-rescue-icon">{_kurtarma_ikonu(oge["kademe"])}</div>'
+            f'<div>'
+            f'<div><span class="yp-rescue-title">{html.escape(oge["eylem"])}</span>'
+            f'<span class="yp-rescue-tier">{html.escape(oge["kademe"])}</span></div>'
+            f'<div class="yp-rescue-detail">{html.escape(oge["detay"])} — {html.escape(oge["fayda"])}</div>'
+            f'</div>'
+            f'<div><span class="{rozet_sinifi}">{html.escape(rozet_metni)}</span></div>'
+            f'</div>'
+        )
+    st.markdown("".join(satirlar), unsafe_allow_html=True)
+
+
+def kritik_oran_ciz(kritik_oran: float):
+    """Maliyet sekmesindeki kritik hizmet oranı göstergesini çizer."""
+    st.markdown(
+        f'<div style="padding-top:4px;">'
+        f'<div class="yp-kicker" style="margin-bottom:4px;">Kritik hizmet oranı</div>'
+        f'<div style="font-size:32px; font-weight:700; color:var(--yp-accent); font-variant-numeric:tabular-nums; line-height:1.1;">'
+        f'%{kritik_oran * 100:.1f}</div>'
+        f'<div style="font-size:13px; color:var(--yp-muted); margin-top:2px;">Hedeflenen karşılama düzeyi</div>'
+        f'</div>',
+        unsafe_allow_html=True,
     )
-    if "theme_mode" not in st.session_state:
-        st.session_state["theme_mode"] = "light"
-
-    hdr_left, hdr_right = st.columns([4.2, 1], vertical_alignment="center")
-    with hdr_right:
-        chosen = st.segmented_control(
-            "Tema",
-            options=["light", "dark"],
-            default=st.session_state["theme_mode"],
-            format_func=lambda m: ":material/light_mode:" if m == "light" else ":material/dark_mode:",
-            label_visibility="collapsed",
-            key="theme_selector",
-        )
-        if chosen is not None:
-            st.session_state["theme_mode"] = chosen
-
-    mode = st.session_state["theme_mode"]
-    theme = get_theme(mode)
-    apply_theme_css(mode)
-
-    with hdr_left:
-        st.markdown(
-            '<div class="yp-brand">'
-            '<h1 class="yp-title">Yemekhane Üretim Planı</h1>'
-            '<p class="yp-subtitle">Günlük talep tahmini, israf riski ve maliyet optimizasyonu</p>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-    return theme
 
 
-def spacer(px_height: int = 16):
-    st.markdown(f'<div style="height:{px_height}px;"></div>', unsafe_allow_html=True)
-
-
-def render_kicker(text: str):
-    st.markdown(f'<div class="yp-kicker">{html.escape(text)}</div>', unsafe_allow_html=True)
-
-
-def render_card_header(title: str, subtitle: str = "", icon: str = ""):
-    st.markdown(card_header(title, subtitle, icon), unsafe_allow_html=True)
-
-
-def render_stat_card(
-    container,
-    label: str,
-    value: str,
-    note: str = "",
-    tone: str = "",
-    delay: int = 0,
-    bar_pct: float | None = None,
-    bar_tone: str = "risk",
+def tablo_ciz(
+    tablo,
+    dusuk_daha_iyi: tuple[str, ...] = (),
+    yuksek_daha_iyi: tuple[str, ...] = (),
+    vurgulanan_metin: str = "HistGradientBoosting",
 ):
-    container.markdown(stat_card(label, value, note, tone, delay, bar_pct, bar_tone), unsafe_allow_html=True)
+    """Açık ve koyu tema ile tam uyumlu, tabular rakamlı minimal HTML tablo."""
+    sutunlar = list(tablo.columns)
+    en_iyi_degerler: dict[str, float] = {}
+    for sutun, secici in [(s, min) for s in dusuk_daha_iyi] + [(s, max) for s in yuksek_daha_iyi]:
+        if sutun in tablo.columns:
+            sayilar = [float(v) for v in tablo[sutun] if _sayi_mi(v)]
+            if sayilar:
+                en_iyi_degerler[sutun] = secici(sayilar)
+
+    baslik_html = "".join(f"<th>{html.escape(str(s))}</th>" for s in sutunlar)
+    satirlar_html = []
+    for _, satir in tablo.iterrows():
+        ilk_deger = str(satir[sutunlar[0]])
+        satir_sinifi = ' class="yp-row-highlight"' if (vurgulanan_metin and vurgulanan_metin in ilk_deger) else ""
+        hucreler = []
+        for s in sutunlar:
+            deger = satir[s]
+            en_iyi_mi = s in en_iyi_degerler and _sayi_mi(deger) and abs(float(deger) - en_iyi_degerler[s]) < 1e-9
+            hucre_sinifi = ' class="yp-cell-best"' if en_iyi_mi else ""
+            if isinstance(deger, float):
+                gorunen = f"{deger:.3f}".rstrip("0").rstrip(".") if abs(deger) < 100 else f"{deger:.2f}"
+                if "." not in gorunen and s != "Eğitim Süresi (s)":
+                    gorunen = f"{deger:.2f}"
+            else:
+                gorunen = str(deger)
+            hucreler.append(f"<td{hucre_sinifi}>{html.escape(gorunen)}</td>")
+        satirlar_html.append(f"<tr{satir_sinifi}>{''.join(hucreler)}</tr>")
+
+    st.markdown(
+        f'<div class="yp-table-wrap"><table class="yp-table">'
+        f'<thead><tr>{baslik_html}</tr></thead>'
+        f'<tbody>{"".join(satirlar_html)}</tbody>'
+        f'</table></div>',
+        unsafe_allow_html=True,
+    )
 
 
-def render_notice(text: str, tone: str = ""):
-    st.markdown(notice_box(text, tone), unsafe_allow_html=True)
+def _sayi_mi(deger) -> bool:
+    """Değerin NaN olmayan geçerli bir sayı olup olmadığını kontrol eder."""
+    try:
+        if isinstance(deger, bool):
+            return False
+        sayi = float(deger)
+        return sayi == sayi
+    except (TypeError, ValueError):
+        return False
 
 
 # ==============================================================================
-# 5.5 ÖZEL İNCE ÇİZGİ SVG İLLÜSTRASYONLARI & İKONLAR
+# 4. SVG İKON VE İLLÜSTRASYON YARDIMCILARI
 # ==============================================================================
-def _menu_svg(cat_key: str, theme: dict) -> str:
-    """6 menü kategorisi için tema uyumlu çift tonlu minimal SVG illüstrasyonlar."""
-    stroke = theme["text"]
-    accent = theme["accent"]
-    soft = theme["accent_soft"]
-    risk = theme["risk"]
-
-    svgs = {
-        "Prepared Food": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<path class="yp-steam-1" d="M20 19C20 16.5 22 15.5 22 13" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path class="yp-steam-2" d="M28 17C28 14.5 30 13.5 30 11" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path class="yp-steam-3" d="M36 19C36 16.5 38 15.5 38 13" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path d="M10 26H46C46 35.94 37.94 43 28 43C18.06 43 10 35.94 10 26Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M8 26H48" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path d="M20 46H36" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'</svg>'
-        ),
-        "Bakery": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<path d="M10 34C10 23.5 18 17 28 17C38 17 46 23.5 46 34C46 37.3 43.3 40 40 40H16C12.7 40 10 37.3 10 34Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M20 22L24 29M28 20L32 28M36 22L39 28" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path d="M12 44H44" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'</svg>'
-        ),
-        "Meat": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<ellipse cx="28" cy="31" rx="19" ry="11" fill="{soft}" stroke="{stroke}" stroke-width="1.8"/>'
-            f'<path d="M19 29C22 25 32 24 37 28C39 30 37 35 30 35C23 35 17 32 19 29Z" fill="{theme["risk_soft"]}" stroke="{risk}" stroke-width="1.6"/>'
-            f'<path d="M24 28L27 32M30 27L33 31" stroke="{risk}" stroke-width="1.5" stroke-linecap="round"/>'
-            f'<path d="M36 22C39 19 42 19 43 16" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'</svg>'
-        ),
-        "Dairy": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<path d="M18 14H28L26 21L31 28V43C31 44.6 29.6 46 28 46H18C16.4 46 15 44.6 15 43V28L20 21L18 14Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M15 32H31" stroke="{accent}" stroke-width="1.6"/>'
-            f'<path d="M34 36H46C46 41.5 42.5 46 40 46C37.5 46 34 41.5 34 36Z" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'</svg>'
-        ),
-        "Vegetables": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<path d="M28 44C28 31 35 20 45 16C45 27 39 36 28 37" fill="{soft}" stroke="{accent}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M28 44C28 33 21 24 12 21C12 31 18 39 28 39" fill="{soft}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M28 46V27" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<circle cx="23" cy="18" r="3" fill="{theme["risk_soft"]}" stroke="{risk}" stroke-width="1.5"/>'
-            f'</svg>'
-        ),
-        "Fruits": (
-            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            f'<path d="M28 21C22 19 15 24 15 32C15 40 20 46 25 46C27 46 27.5 45 28 45C28.5 45 29 46 31 46C36 46 41 40 41 32C41 24 34 19 28 21Z" fill="{theme["risk_soft"]}" stroke="{stroke}" stroke-width="1.8" stroke-linejoin="round"/>'
-            f'<path d="M28 21C28 16 31 12 35 11" stroke="{accent}" stroke-width="1.8" stroke-linecap="round"/>'
-            f'<path d="M28 17C24 14 21 15 19 13C21 11 25 12 28 17Z" fill="{soft}" stroke="{accent}" stroke-width="1.5" stroke-linejoin="round"/>'
-            f'</svg>'
-        ),
-    }
-    return svgs.get(cat_key, svgs["Prepared Food"])
-
-
-def _weather_svg(weather_key: str) -> str:
-    icons = {
+def _hava_ikonu(hava_anahtari: str) -> str:
+    """Hava durumuna göre küçük SVG ikon döndürür."""
+    ikonlar = {
         "Sunny": (
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">'
             '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
@@ -1471,21 +1400,94 @@ def _weather_svg(weather_key: str) -> str:
             '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>'
         ),
     }
-    return icons.get(weather_key, icons["Cloudy"])
+    return ikonlar.get(hava_anahtari, ikonlar["Cloudy"])
 
 
-def _rescue_svg(tier_text: str) -> str:
-    if tier_text.startswith("1"):
+def _menu_ikonu(kategori_anahtari: str, aktif_tema: dict) -> str:
+    """6 menü kategorisi için tema uyumlu çift tonlu minimal SVG illüstrasyonlar."""
+    cizgi = aktif_tema["metin"]
+    vurgu = aktif_tema["vurgu"]
+    yumusak = aktif_tema["vurgu_yumusak"]
+    risk = aktif_tema["risk"]
+    risk_yumusak = aktif_tema["risk_yumusak"]
+    ikonlar = {
+        "Prepared Food": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path class="yp-steam-1" d="M20 19C20 16.5 22 15.5 22 13" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path class="yp-steam-2" d="M28 17C28 14.5 30 13.5 30 11" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path class="yp-steam-3" d="M36 19C36 16.5 38 15.5 38 13" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M10 26H46C46 35.94 37.94 43 28 43C18.06 43 10 35.94 10 26Z" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M8 26H48" stroke="{cizgi}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M20 46H36" stroke="{cizgi}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Bakery": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M10 34C10 23.5 18 17 28 17C38 17 46 23.5 46 34C46 37.3 43.3 40 40 40H16C12.7 40 10 37.3 10 34Z" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M20 22L24 29M28 20L32 28M36 22L39 28" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M12 44H44" stroke="{cizgi}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Meat": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<ellipse cx="28" cy="31" rx="19" ry="11" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8"/>'
+            f'<path d="M19 29C22 25 32 24 37 28C39 30 37 35 30 35C23 35 17 32 19 29Z" fill="{risk_yumusak}" stroke="{risk}" stroke-width="1.6"/>'
+            f'<path d="M24 28L27 32M30 27L33 31" stroke="{risk}" stroke-width="1.5" stroke-linecap="round"/>'
+            f'<path d="M36 22C39 19 42 19 43 16" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'</svg>'
+        ),
+        "Dairy": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M18 14H28L26 21L31 28V43C31 44.6 29.6 46 28 46H18C16.4 46 15 44.6 15 43V28L20 21L18 14Z" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M15 32H31" stroke="{vurgu}" stroke-width="1.6"/>'
+            f'<path d="M34 36H46C46 41.5 42.5 46 40 46C37.5 46 34 41.5 34 36Z" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'</svg>'
+        ),
+        "Vegetables": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M28 44C28 31 35 20 45 16C45 27 39 36 28 37" fill="{yumusak}" stroke="{vurgu}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 44C28 33 21 24 12 21C12 31 18 39 28 39" fill="{yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 46V27" stroke="{cizgi}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<circle cx="23" cy="18" r="3" fill="{risk_yumusak}" stroke="{risk}" stroke-width="1.5"/>'
+            f'</svg>'
+        ),
+        "Fruits": (
+            f'<svg width="52" height="52" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            f'<path d="M28 21C22 19 15 24 15 32C15 40 20 46 25 46C27 46 27.5 45 28 45C28.5 45 29 46 31 46C36 46 41 40 41 32C41 24 34 19 28 21Z" fill="{risk_yumusak}" stroke="{cizgi}" stroke-width="1.8" stroke-linejoin="round"/>'
+            f'<path d="M28 21C28 16 31 12 35 11" stroke="{vurgu}" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<path d="M28 17C24 14 21 15 19 13C21 11 25 12 28 17Z" fill="{yumusak}" stroke="{vurgu}" stroke-width="1.5" stroke-linejoin="round"/>'
+            f'</svg>'
+        ),
+    }
+    return ikonlar.get(kategori_anahtari, ikonlar["Prepared Food"])
+
+
+def _baslik_ikonu(ikon_adi: str) -> str:
+    """Kart başlıkları için küçük SVG ikon döndürür."""
+    ikonlar = {
+        "ayarlar": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+        "egilim": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+        "katmanlar": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+        "grafik": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+        "kivilcim": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>',
+        "yaprak": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    }
+    return ikonlar.get(ikon_adi, "")
+
+
+def _kurtarma_ikonu(kademe_metni: str) -> str:
+    """EPA kurtarma kademesine (1-4) göre SVG ikon döndürür."""
+    if kademe_metni.startswith("1"):
         return (
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
             '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
         )
-    if tier_text.startswith("2"):
+    if kademe_metni.startswith("2"):
         return (
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
             '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>'
         )
-    if tier_text.startswith("3"):
+    if kademe_metni.startswith("3"):
         return (
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
             '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'
@@ -1496,277 +1498,218 @@ def _rescue_svg(tier_text: str) -> str:
     )
 
 
-def render_calendar_meta(cal_note: str, date_str: str, weather_key: str = "Sunny"):
-    st.markdown(
-        f'<div class="yp-meta-line">'
-        f'<span class="yp-meta-chip">{_weather_svg(weather_key)}<span>{html.escape(cal_note)}</span></span>'
-        f'<span>{html.escape(date_str)}</span>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def render_hero_summary(
-    purchase_qty: float,
-    expected_demand: float,
-    planned_surplus: float,
-    order_cover: float,
-    is_manual: bool,
-    waste_for_bar: float | None,
-    theme: dict,
-    cat_key: str = "Prepared Food",
-):
-    """Sağdaki ana cevap kartının üst, menü illüstrasyonu, KPI şeridi ve üretim dengesi çubuğunu çizer."""
-    kicker_txt = "Planlanan üretim" if is_manual else "Önerilen üretim"
-    pill_cls = "yp-pill muted" if is_manual else "yp-pill"
-    pulse_html = "" if is_manual else '<span class="yp-pulse-dot"></span>'
-    pill_txt = "Elle güncellendi" if is_manual else "%9 emniyet payı dahil"
-    surplus_sign = "+" if planned_surplus >= 0 else ""
-
-    st.markdown(
-        f'<div class="yp-hero-top">'
-        f'<div class="yp-kicker" style="margin-bottom:0;">{kicker_txt}</div>'
-        f'<span class="{pill_cls}">{pulse_html}{pill_txt}</span>'
-        f'</div>'
-        f'<div class="yp-hero-main">'
-        f'<div class="yp-hero-num">{purchase_qty:.1f} <span class="yp-hero-unit">kg pişirin</span></div>'
-        f'<div class="yp-menu-art" title="{html.escape(cat_key)}">{_menu_svg(cat_key, theme)}</div>'
-        f'</div>'
-        f'<div class="yp-kpi-strip">'
-        f'<div><div class="yp-kpi-item-lbl">Beklenen talep</div>'
-        f'<div class="yp-kpi-item-val">{expected_demand:.1f} kg</div></div>'
-        f'<div><div class="yp-kpi-item-lbl">Planlanan fark</div>'
-        f'<div class="yp-kpi-item-val">{surplus_sign}{planned_surplus:.1f} kg</div></div>'
-        f'<div><div class="yp-kpi-item-lbl">Karşılama oranı</div>'
-        f'<div class="yp-kpi-item-val">%{order_cover * 100:.0f}</div></div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        production_balance_bar(expected_demand, purchase_qty, waste_for_bar, theme),
-        unsafe_allow_html=True,
-    )
-
-
-def render_rescue_list(ideas: list[dict], waste_kg: float):
-    """İkinci Hayat önerilerini özel SVG ikonlu ve durum rozetli liste olarak çizer."""
-    if not ideas:
-        render_notice("Bu menü kategorisi için tanımlı değerlendirme önerisi bulunamadı.")
-        return
-    rows = []
-    for item in ideas:
-        below_min = waste_kg < item["min_qty"]
-        if below_min:
-            badge_cls = "yp-pill muted"
-            badge_txt = f"Asgari {item['min_qty']} kg gerekir · tahmini israf ({waste_kg:.1f} kg) bunun altında"
-        else:
-            badge_cls = "yp-pill"
-            badge_txt = f"Uygun · asgari {item['min_qty']} kg"
-        rows.append(
-            f'<div class="yp-rescue-row">'
-            f'<div class="yp-rescue-icon">{_rescue_svg(item["tier"])}</div>'
-            f'<div>'
-            f'<div><span class="yp-rescue-title">{html.escape(item["action"])}</span>'
-            f'<span class="yp-rescue-tier">{html.escape(item["tier"])}</span></div>'
-            f'<div class="yp-rescue-detail">{html.escape(item["detail"])} — {html.escape(item["benefit"])}</div>'
-            f'</div>'
-            f'<div><span class="{badge_cls}">{html.escape(badge_txt)}</span></div>'
-            f'</div>'
-        )
-    st.markdown("".join(rows), unsafe_allow_html=True)
-
-
-def render_critical_ratio(critical_ratio: float):
-    st.markdown(
-        f'<div style="padding-top:4px;">'
-        f'<div class="yp-kicker" style="margin-bottom:4px;">Kritik hizmet oranı</div>'
-        f'<div style="font-size:32px; font-weight:700; color:var(--yp-accent); font-variant-numeric:tabular-nums; line-height:1.1;">'
-        f'%{critical_ratio * 100:.1f}</div>'
-        f'<div style="font-size:13px; color:var(--yp-muted); margin-top:2px;">Hedeflenen karşılama düzeyi</div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def render_styled_table(
-    df,
-    lower_is_better: tuple[str, ...] = (),
-    higher_is_better: tuple[str, ...] = (),
-    highlight_contains: str = "HistGradientBoosting",
-):
-    st.markdown(
-        render_table(df, lower_is_better, higher_is_better, highlight_contains),
-        unsafe_allow_html=True,
-    )
-
-
 # ==============================================================================
-# 6. PLOTLY GRAFİK BİLEŞENLERİ (TEK ORTAK TEMA)
+# 5. PLOTLY GRAFİK BİLEŞENLERİ (ÇALIŞMA SIRASINA GÖRE)
 # ==============================================================================
-def plot_xai_impact(xai_dict: dict, theme: dict):
-    xai_df = pd.DataFrame({
-        "Faktör": list(xai_dict.keys()),
-        "Etki (kg)": list(xai_dict.values()),
+def xai_etki_grafigi_ciz(xai_sozlugu: dict, aktif_tema: dict):
+    """Her faktörün israfa net kg etkisini yatay çubuk grafikle çizer."""
+    xai_tablo = pd.DataFrame({
+        "Faktör": list(xai_sozlugu.keys()),
+        "Etki (kg)": list(xai_sozlugu.values()),
     }).sort_values("Etki (kg)")
-
-    if xai_df.empty:
-        render_notice("Girdiler nötr referans koşullarda (bulutlu, normal gün, üretim talebi aşmıyor).")
+    if xai_tablo.empty:
+        bildirim_ciz("Girdiler nötr referans koşullarda (bulutlu, normal gün, üretim talebi aşmıyor).")
         return
 
-    fig = go.Figure(go.Bar(
-        x=xai_df["Etki (kg)"],
-        y=xai_df["Faktör"],
-        orientation="h",
-        marker=dict(
-            color=[theme["accent"] if v < 0 else theme["risk"] for v in xai_df["Etki (kg)"]],
-            cornerradius=6,
-        ),
-        text=[f"{v:+.2f} kg" for v in xai_df["Etki (kg)"]],
-        textposition="outside",
-        cliponaxis=False,
-    ))
-    fig.update_layout(**get_plot_layout(theme, height=250, orientation="h"))
-    fig.update_layout(xaxis_title="İsrafa etki (kg)", yaxis_title="")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    renkler = [aktif_tema["vurgu"] if v < 0 else aktif_tema["risk"] for v in xai_tablo["Etki (kg)"]]
+    _cubuk_grafik_ciz(
+        x=xai_tablo["Etki (kg)"], y=xai_tablo["Faktör"], renkler=renkler, aktif_tema=aktif_tema,
+        metin=[f"{v:+.2f} kg" for v in xai_tablo["Etki (kg)"]],
+        yukseklik=250, yon="h", x_baslik="İsrafa etki (kg)",
+    )
 
 
-def plot_reason_proba(classes, proba_arr, reason_tr: dict, theme: dict):
-    proba_df = pd.DataFrame({
-        "Sebep": [reason_tr.get(c, c) for c in classes],
-        "Olasılık (%)": proba_arr * 100,
+def neden_olasilik_grafigi_ciz(siniflar, olasilik_dizisi, neden_tr: dict, aktif_tema: dict):
+    """Sınıflandırma modelinin neden olasılıklarını yatay çubukla çizer."""
+    olasilik_tablo = pd.DataFrame({
+        "Sebep": [neden_tr.get(s, s) for s in siniflar],
+        "Olasılık (%)": olasilik_dizisi * 100,
     }).sort_values("Olasılık (%)", ascending=True)
-    max_val = proba_df["Olasılık (%)"].max()
-    colors = [theme["accent"] if v >= max_val - 1e-6 else theme["muted"] for v in proba_df["Olasılık (%)"]]
-    fig = go.Figure(go.Bar(
-        x=proba_df["Olasılık (%)"],
-        y=proba_df["Sebep"],
-        orientation="h",
-        marker=dict(color=colors, cornerradius=6),
-        text=[f"%{v:.1f}" for v in proba_df["Olasılık (%)"]],
-        textposition="outside",
-        cliponaxis=False,
-    ))
-    fig.update_layout(**get_plot_layout(theme, height=250, orientation="h"))
-    fig.update_layout(xaxis_range=[0, 114], yaxis_title="", xaxis_title="Olasılık (%)")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    en_yuksek = olasilik_tablo["Olasılık (%)"].max()
+    renkler = [aktif_tema["vurgu"] if v >= en_yuksek - 1e-6 else aktif_tema["soluk"] for v in olasilik_tablo["Olasılık (%)"]]
+    _cubuk_grafik_ciz(
+        x=olasilik_tablo["Olasılık (%)"], y=olasilik_tablo["Sebep"], renkler=renkler, aktif_tema=aktif_tema,
+        metin=[f"%{v:.1f}" for v in olasilik_tablo["Olasılık (%)"]],
+        yukseklik=250, yon="h", x_baslik="Olasılık (%)", x_aralik=[0, 114],
+    )
 
 
-def plot_cost_curve(cost_df: pd.DataFrame, opt_q: float, mean_dem: float, theme: dict):
-    fig = px.line(
-        cost_df,
+def maliyet_egrisi_ciz(maliyet_tablosu: pd.DataFrame, en_iyi_miktar: float, ort_talep: float, aktif_tema: dict):
+    """Üretim miktarına göre beklenen maliyet eğrilerini ve optimum çizgisini çizer."""
+    sekil = px.line(
+        maliyet_tablosu,
         x="Üretim miktarı (kg)",
         y=["Toplam beklenen maliyet", "Fazla üretim kaybı", "Eksik üretim kaybı"],
         color_discrete_map={
-            "Toplam beklenen maliyet": theme["text"],
-            "Fazla üretim kaybı": theme["muted"],
-            "Eksik üretim kaybı": theme["risk"],
+            "Toplam beklenen maliyet": aktif_tema["metin"],
+            "Fazla üretim kaybı": aktif_tema["soluk"],
+            "Eksik üretim kaybı": aktif_tema["risk"],
         },
     )
-    fig.update_traces(line=dict(width=2.5))
-    fig.add_vline(
-        x=opt_q, line_dash="dash", line_color=theme["accent"],
-        annotation_text=f"Optimum {opt_q:.1f} kg",
-        annotation_font_color=theme["accent"],
+    sekil.update_traces(line=dict(width=2.5))
+    sekil.add_vline(
+        x=en_iyi_miktar, line_dash="dash", line_color=aktif_tema["vurgu"],
+        annotation_text=f"Optimum {en_iyi_miktar:.1f} kg",
+        annotation_font_color=aktif_tema["vurgu"],
     )
-    fig.add_vline(
-        x=mean_dem, line_dash="dot", line_color=theme["muted"],
-        annotation_text=f"Beklenen talep {mean_dem:.0f} kg",
+    sekil.add_vline(
+        x=ort_talep, line_dash="dot", line_color=aktif_tema["soluk"],
+        annotation_text=f"Beklenen talep {ort_talep:.0f} kg",
         annotation_position="bottom right",
-        annotation_font_color=theme["muted"],
+        annotation_font_color=aktif_tema["soluk"],
     )
-    fig.update_layout(**get_plot_layout(theme, height=340, orientation="v"))
-    fig.update_layout(margin=dict(l=8, r=16, t=36, b=8), yaxis_title="Beklenen maliyet (₺)")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    sekil.update_layout(**grafik_duzeni_al(aktif_tema, yukseklik=340, yon="v"))
+    sekil.update_layout(margin=dict(l=8, r=16, t=36, b=8), yaxis_title="Beklenen maliyet (₺)")
+    st.plotly_chart(sekil, width="stretch", config=GRAFIK_AYARI)
 
 
-def plot_multi_model(multi_dict: dict, theme: dict):
-    mp_df = pd.DataFrame({
-        "Model": list(multi_dict.keys()),
-        "Tahmini israf (kg)": [round(v, 2) for v in multi_dict.values()],
+def coklu_model_grafigi_ciz(coklu_sozluk: dict, aktif_tema: dict):
+    """Aynı girdi için 4 farklı algoritmanın tahminini yatay çubukla kıyaslar."""
+    model_tablo = pd.DataFrame({
+        "Model": list(coklu_sozluk.keys()),
+        "Tahmini israf (kg)": [round(v, 2) for v in coklu_sozluk.values()],
     }).sort_values("Tahmini israf (kg)", ascending=True)
-    colors = [theme["accent"] if "HistGradientBoosting" in m else theme["muted"] for m in mp_df["Model"]]
-    fig = go.Figure(go.Bar(
-        x=mp_df["Tahmini israf (kg)"],
-        y=mp_df["Model"],
-        orientation="h",
-        marker=dict(color=colors, cornerradius=6),
-        text=[f"{v:.2f} kg" for v in mp_df["Tahmini israf (kg)"]],
-        textposition="outside",
-        cliponaxis=False,
-    ))
-    fig.update_layout(**get_plot_layout(theme, height=220, orientation="h"))
-    fig.update_layout(yaxis_title="", xaxis_title="Tahmini israf (kg)")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
-
-
-def plot_waste_distribution(dataset_df: pd.DataFrame, theme: dict):
-    fig = px.histogram(
-        dataset_df, x="Waste_Quantity", nbins=30,
-        title="İsraf miktarı dağılımı (kg)",
-        color_discrete_sequence=[theme["accent"]],
+    renkler = [aktif_tema["vurgu"] if "HistGradientBoosting" in m else aktif_tema["soluk"] for m in model_tablo["Model"]]
+    _cubuk_grafik_ciz(
+        x=model_tablo["Tahmini israf (kg)"], y=model_tablo["Model"], renkler=renkler, aktif_tema=aktif_tema,
+        metin=[f"{v:.2f} kg" for v in model_tablo["Tahmini israf (kg)"]],
+        yukseklik=220, yon="h", x_baslik="Tahmini israf (kg)",
     )
-    fig.update_layout(**get_plot_layout(theme, height=280, orientation="v"))
-    fig.update_layout(xaxis_title="İsraf (kg)", yaxis_title="Gün sayısı")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
 
-def plot_waste_reasons(dataset_df: pd.DataFrame, reason_tr: dict, theme: dict):
-    rc = dataset_df["Waste_Reason"].value_counts().reset_index()
-    rc.columns = ["İsraf nedeni", "Kayıt"]
-    rc["İsraf nedeni"] = rc["İsraf nedeni"].map(lambda x: reason_tr.get(x, x))
-    rc = rc.sort_values("Kayıt")
-    max_v = rc["Kayıt"].max()
-    colors = [theme["accent"] if v == max_v else theme["muted"] for v in rc["Kayıt"]]
-    fig = go.Figure(go.Bar(
-        x=rc["Kayıt"], y=rc["İsraf nedeni"], orientation="h",
-        marker=dict(color=colors, cornerradius=6),
-    ))
-    fig.update_layout(**get_plot_layout(theme, height=280, orientation="h"))
-    fig.update_layout(title="İsraf nedenleri", yaxis_title="", xaxis_title="Kayıt")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+def israf_dagilim_grafigi_ciz(veri_seti: pd.DataFrame, aktif_tema: dict):
+    """Geçmiş verideki israf miktarlarının histogram dağılımını çizer."""
+    sekil = px.histogram(
+        veri_seti, x="Waste_Quantity", nbins=30,
+        title="İsraf miktarı dağılımı (kg)",
+        color_discrete_sequence=[aktif_tema["vurgu"]],
+    )
+    sekil.update_layout(**grafik_duzeni_al(aktif_tema, yukseklik=280, yon="v"))
+    sekil.update_layout(xaxis_title="İsraf (kg)", yaxis_title="Gün sayısı")
+    st.plotly_chart(sekil, width="stretch", config=GRAFIK_AYARI)
 
 
-def plot_feature_importance(gi_dict: dict, theme: dict):
-    fi = pd.DataFrame({
-        "Faktör": list(gi_dict.keys()),
-        "Önem (%)": [round(v, 1) for v in gi_dict.values()],
+def israf_nedenleri_grafigi_ciz(veri_seti: pd.DataFrame, neden_tr: dict, aktif_tema: dict):
+    """Geçmiş verideki israf nedenlerinin kayıt sayısını çizer."""
+    sayim = veri_seti["Waste_Reason"].value_counts().reset_index()
+    sayim.columns = ["İsraf nedeni", "Kayıt"]
+    sayim["İsraf nedeni"] = sayim["İsraf nedeni"].map(lambda x: neden_tr.get(x, x))
+    sayim = sayim.sort_values("Kayıt")
+    en_yuksek = sayim["Kayıt"].max()
+    renkler = [aktif_tema["vurgu"] if v == en_yuksek else aktif_tema["soluk"] for v in sayim["Kayıt"]]
+    _cubuk_grafik_ciz(
+        x=sayim["Kayıt"], y=sayim["İsraf nedeni"], renkler=renkler, aktif_tema=aktif_tema,
+        yukseklik=280, yon="h", baslik="İsraf nedenleri", x_baslik="Kayıt",
+    )
+
+
+def oznitelik_onem_grafigi_ciz(onem_sozlugu: dict, aktif_tema: dict):
+    """Değişken gruplarının permütasyon önem yüzdelerini çizer."""
+    onem_tablo = pd.DataFrame({
+        "Faktör": list(onem_sozlugu.keys()),
+        "Önem (%)": [round(v, 1) for v in onem_sozlugu.values()],
     }).sort_values("Önem (%)")
-    top2 = set(fi.tail(2)["Faktör"])
-    colors = [theme["accent"] if f in top2 else theme["muted"] for f in fi["Faktör"]]
-    fig = go.Figure(go.Bar(
-        x=fi["Önem (%)"], y=fi["Faktör"], orientation="h",
-        marker=dict(color=colors, cornerradius=6),
-        text=[f"%{v:.1f}" for v in fi["Önem (%)"]],
-        textposition="outside",
-        cliponaxis=False,
-    ))
-    fig.update_layout(**get_plot_layout(theme, height=300, orientation="h"))
-    fig.update_layout(title="Test döneminde değişkenlerin katkısı (%)", yaxis_title="", xaxis_title="Önem (%)")
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    ilk_iki = set(onem_tablo.tail(2)["Faktör"])
+    renkler = [aktif_tema["vurgu"] if f in ilk_iki else aktif_tema["soluk"] for f in onem_tablo["Faktör"]]
+    _cubuk_grafik_ciz(
+        x=onem_tablo["Önem (%)"], y=onem_tablo["Faktör"], renkler=renkler, aktif_tema=aktif_tema,
+        metin=[f"%{v:.1f}" for v in onem_tablo["Önem (%)"]],
+        yukseklik=300, yon="h", baslik="Test döneminde değişkenlerin katkısı (%)", x_baslik="Önem (%)",
+    )
 
 
-def plot_model_comparison(df: pd.DataFrame, theme: dict):
-    col1, col2 = st.columns(2, gap="large")
-    with col1:
-        best_mae = df["MAE (kg)"].min()
-        colors_m = [theme["accent"] if v <= best_mae + 1e-6 else theme["muted"] for v in df["MAE (kg)"]]
-        fig_m = go.Figure(go.Bar(
-            x=df["Model"], y=df["MAE (kg)"],
-            marker=dict(color=colors_m, cornerradius=6),
-            text=df["MAE (kg)"], textposition="outside", cliponaxis=False,
-        ))
-        fig_m.update_layout(**get_plot_layout(theme, height=280, orientation="v"))
-        fig_m.update_layout(title="Ortalama hata — MAE (düşük iyi)", xaxis_title="", yaxis_title="MAE (kg)")
-        st.plotly_chart(fig_m, width="stretch", config=PLOT_CONFIG)
-    with col2:
-        pos = df[df["R² Skoru"] > 0]
-        best_r2 = pos["R² Skoru"].max() if not pos.empty else 0
-        colors_r = [theme["accent"] if v >= best_r2 - 1e-6 else theme["muted"] for v in pos["R² Skoru"]]
-        fig_r = go.Figure(go.Bar(
-            x=pos["Model"], y=pos["R² Skoru"],
-            marker=dict(color=colors_r, cornerradius=6),
-            text=pos["R² Skoru"], textposition="outside", cliponaxis=False,
-        ))
-        fig_r.update_layout(**get_plot_layout(theme, height=280, orientation="v"))
-        fig_r.update_layout(title="Açıklanan varyans — R² (yüksek iyi)", xaxis_title="", yaxis_title="R² Skoru")
-        st.plotly_chart(fig_r, width="stretch", config=PLOT_CONFIG)
+def model_karsilastirma_grafigi_ciz(tablo: pd.DataFrame, aktif_tema: dict):
+    """Modellerin MAE ve R² skorlarını yan yana iki grafikte kıyaslar."""
+    sol, sag = st.columns(2, gap="large")
+    with sol:
+        en_iyi_mae = tablo["MAE (kg)"].min()
+        mae_renkleri = [aktif_tema["vurgu"] if v <= en_iyi_mae + 1e-6 else aktif_tema["soluk"] for v in tablo["MAE (kg)"]]
+        _cubuk_grafik_ciz(
+            x=tablo["Model"], y=tablo["MAE (kg)"], renkler=mae_renkleri, aktif_tema=aktif_tema,
+            metin=tablo["MAE (kg)"], yukseklik=280, yon="v",
+            baslik="Ortalama hata — MAE (düşük iyi)", y_baslik="MAE (kg)",
+        )
+    with sag:
+        pozitif = tablo[tablo["R² Skoru"] > 0]
+        en_iyi_r2 = pozitif["R² Skoru"].max() if not pozitif.empty else 0
+        r2_renkleri = [aktif_tema["vurgu"] if v >= en_iyi_r2 - 1e-6 else aktif_tema["soluk"] for v in pozitif["R² Skoru"]]
+        _cubuk_grafik_ciz(
+            x=pozitif["Model"], y=pozitif["R² Skoru"], renkler=r2_renkleri, aktif_tema=aktif_tema,
+            metin=pozitif["R² Skoru"], yukseklik=280, yon="v",
+            baslik="Açıklanan varyans — R² (yüksek iyi)", y_baslik="R² Skoru",
+        )
+
+
+def _cubuk_grafik_ciz(
+    x,
+    y,
+    renkler: list[str],
+    aktif_tema: dict,
+    metin=None,
+    yukseklik: int = 260,
+    yon: str = "h",
+    baslik: str | None = None,
+    x_baslik: str = "",
+    y_baslik: str = "",
+    x_aralik: list[float] | None = None,
+):
+    """Ortak tema ve yuvarlatılmış çubuklarla Plotly bar grafiği çizer."""
+    cubuk_ayarlari = dict(x=x, y=y, marker=dict(color=renkler, cornerradius=6))
+    if yon == "h":
+        cubuk_ayarlari["orientation"] = "h"
+    if metin is not None:
+        cubuk_ayarlari.update(text=metin, textposition="outside", cliponaxis=False)
+
+    sekil = go.Figure(go.Bar(**cubuk_ayarlari))
+    sekil.update_layout(**grafik_duzeni_al(aktif_tema, yukseklik=yukseklik, yon=yon))
+    ek_duzen = dict(xaxis_title=x_baslik, yaxis_title=y_baslik)
+    if baslik:
+        ek_duzen["title"] = baslik
+    if x_aralik is not None:
+        ek_duzen["xaxis_range"] = x_aralik
+    sekil.update_layout(**ek_duzen)
+    st.plotly_chart(sekil, width="stretch", config=GRAFIK_AYARI)
+
+
+def grafik_duzeni_al(aktif_tema: dict, yukseklik: int = 300, yon: str = "h") -> dict:
+    """Tüm grafikler için tek ortak, sade Plotly düzeni."""
+    x_izgara = yon == "h"
+    y_izgara = yon != "h"
+    return dict(
+        margin=dict(l=8, r=48 if yon == "h" else 20, t=28, b=8),
+        height=yukseklik,
+        font=dict(family=YAZI_TIPI, size=14, color=aktif_tema["metin"]),
+        title=dict(font=dict(family=YAZI_TIPI, size=15, color=aktif_tema["metin"]), x=0.0, xanchor="left"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        xaxis=dict(
+            showgrid=x_izgara,
+            gridcolor=aktif_tema["izgara"],
+            zeroline=False,
+            showline=False,
+            tickfont=dict(size=13, color=aktif_tema["soluk"]),
+            title_font=dict(size=13, color=aktif_tema["soluk"]),
+        ),
+        yaxis=dict(
+            showgrid=y_izgara,
+            gridcolor=aktif_tema["izgara"],
+            zeroline=False,
+            showline=False,
+            tickfont=dict(size=13, color=aktif_tema["metin"]),
+            title_font=dict(size=13, color=aktif_tema["soluk"]),
+        ),
+        hoverlabel=dict(
+            bgcolor=aktif_tema["uzerinde_arka_plan"],
+            bordercolor=aktif_tema["uzerinde_arka_plan"],
+            font=dict(family=YAZI_TIPI, size=13, color=aktif_tema["uzerinde_metin"]),
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0,
+            font=dict(size=13, color=aktif_tema["soluk"]),
+            title_text="",
+        ),
+    )
