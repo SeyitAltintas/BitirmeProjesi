@@ -178,7 +178,7 @@ def _ozet_kartini_ciz(
         tema.ana_ozet_ciz(
             durum["uretim_miktari"], durum["beklenen_talep"], durum["planlanan_fazlalik"],
             durum["karsilama_orani"], elle_girildi, cubuk_israfi, aktif_tema,
-            durum["secili_kategori"], durum["emniyet_yuzde"],
+            durum["secili_kategori"], durum["emniyet_yuzde"], durum["onerilen_uretim"],
         )
         tema.bosluk_ekle(14)
 

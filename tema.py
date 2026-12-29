@@ -1151,19 +1151,24 @@ def ana_ozet_ciz(
     aktif_tema: dict,
     kategori_anahtari: str = "Prepared Food",
     emniyet_yuzde: float = 5.5,
+    onerilen_uretim: float | None = None,
 ):
     """Ana cevap kartının üst başlığını, menü illüstrasyonunu, KPI şeridini ve üretim dengesini çizer."""
     etiket_metni = "Planlanan üretim" if elle_girildi else "Önerilen üretim"
     rozet_sinifi = "yp-pill muted" if elle_girildi else "yp-pill"
     nabiz_html = "" if elle_girildi else '<span class="yp-pulse-dot"></span>'
     if elle_girildi:
-        rozet_metni = "Elle güncellendi"
-    elif emniyet_yuzde > 0.2:
-        rozet_metni = f"+%{emniyet_yuzde:.1f} Newsvendor emniyet payı"
-    elif emniyet_yuzde < -0.2:
-        rozet_metni = f"%{emniyet_yuzde:.1f} temkinli üretim payı"
+        oneri_eki = f" · Öneri: {onerilen_uretim:.1f} kg" if onerilen_uretim is not None else ""
+        rozet_metni = f"Elle güncellendi{oneri_eki}"
+        birim_metni = "kg planlandı"
     else:
-        rozet_metni = "Talep dengesi (Newsvendor)"
+        if emniyet_yuzde > 0.2:
+            rozet_metni = f"+%{emniyet_yuzde:.1f} Newsvendor emniyet payı"
+        elif emniyet_yuzde < -0.2:
+            rozet_metni = f"%{emniyet_yuzde:.1f} temkinli üretim payı"
+        else:
+            rozet_metni = "Talep dengesi (Newsvendor)"
+        birim_metni = "kg pişirin"
     fark_isareti = "+" if planlanan_fazlalik >= 0 else ""
 
     st.markdown(
@@ -1172,7 +1177,7 @@ def ana_ozet_ciz(
         f'<span class="{rozet_sinifi}">{nabiz_html}{rozet_metni}</span>'
         f'</div>'
         f'<div class="yp-hero-main">'
-        f'<div class="yp-hero-num">{uretim_miktari:.1f} <span class="yp-hero-unit">kg pişirin</span></div>'
+        f'<div class="yp-hero-num">{uretim_miktari:.1f} <span class="yp-hero-unit">{birim_metni}</span></div>'
         f'<div class="yp-menu-art" title="{html.escape(kategori_anahtari)}">{_menu_ikonu(kategori_anahtari, aktif_tema)}</div>'
         f'</div>'
         f'<div class="yp-kpi-strip">'
