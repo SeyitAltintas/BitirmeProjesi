@@ -118,8 +118,50 @@ Aşçının sabah mutfağa girdiğindeki asıl bilinmeyeni **'Bugün kaç kişi 
 
 > Hocaya not: XAI katkıları sabit kural değil, modelin kendi çıktısından (karşı-olgusal analiz) hesaplanır.
 
-### 2. Sekme: `Maliyet` (Newsvendor Optimizasyonu)
-Fazla üretim maliyeti ($C_o$) ve eksik üretim maliyeti ($C_u$) bu sekmenin üstünde girilir; kritik hizmet oranı otomatik hesaplanır. 1.000 senaryolu Monte Carlo simülasyonuyla toplam maliyet eğrisi çizilir ve optimum üretim noktası gösterilir ($C_u > C_o$ ise sistem emniyet payı ekler).
+### 2. Sekme: `Maliyet` (Newsvendor Optimizasyonu ve 1.000 Senaryolu Simülasyon)
+
+Bu sekme, *"Yapay zeka talebi 63.7 kg tahmin etti; peki gerçekten tam 63.7 kg mı pişirmeliyiz, yoksa daha fazla mı ya da daha az mı?"* sorusuna **ekonomik ve matematiksel** cevap verir.
+
+#### A) Arka Plandaki Mantık: Newsvendor (Gazeteci Çocuk) Modeli
+* Yemekhanedeki sıcak yemek, tıpkı günlük gazete gibi **tek günlük (bozulabilir)** bir üründür; akşam artan yemek ertesi gün satılamaz.
+* Üstelik yemekhanede **fazla pişirmek** ile **eksik pişirmek** aynı ağırlıkta değildir:
+  * **Fazla üretim maliyeti ($C_o$, varsayılan `35 ₺/kg`):** Pişip artan 1 kg yemeğin hammadde, enerji ve çöpe gitme/bertaraf maliyetidir.
+  * **Eksik üretim maliyeti ($C_u$, varsayılan `75 ₺/kg`):** Yemek erken bittiğinde aç kalan öğrencinin memnuniyetsizliği, idari şikayet ve acil dışarıdan takviye maliyetidir.
+
+#### B) Ekrandaki Üst Kart: Birim Maliyet Parametreleri ve Kritik Hizmet Oranı
+Kullanıcı sekmenin üstündeki kartta iki birim maliyeti (`Fazla üretim maliyeti` ve `Eksik üretim maliyeti`) istediği gibi değiştirebilir. Sağ sütunda sistem otomatik olarak **Kritik Hizmet Oranı ($CR$)** değerini hesaplar:
+
+$$CR = \frac{C_u}{C_u + C_o}$$
+
+* **Örnek (Varsayılan `35 ₺` ve `75 ₺`):** $CR = \frac{75}{75 + 35} = \%68.2$ → *"Gelen talebi en az %68.2 olasılıkla karşılayacak düzeyde üretim yapmalısın."*
+* **Canlı Senkronizasyon:** Bu sekmede birim maliyetler değiştirildiği an (`st.session_state["fazla_maliyet"]`, `st.session_state["eksik_maliyet"]`), 1. sekmedeki (`Bugün`) önerilen üretim miktarı ve emniyet payı rozeti de **anında** yeni maliyetlere göre güncellenir.
+
+#### C) 1.000 Senaryolu Monte Carlo Simülasyonu Nasıl Çalışır? (`moduller/analiz.py`)
+`maliyet_simulasyonu_yap()` fonksiyonu her değişiklikte şu 4 adımı milisaniyeler içinde çalıştırır:
+1. **Beklenen talebi alır:** `Bugün` sekmesindeki tahmini/seçili beklenen talep ($\mu$, örn. `63.7 kg`) merkeze alınır.
+2. **Belirsizlik senaryoları üretir:** Gerçek talebin her gün tam $\mu$ gelmeyeceği bilinir. $\mu$ etrafında **%12 standart sapma** ($\sigma = 0.12\mu$) ile normal dağılımdan **1.000 adet olası gün sonu talep senaryosu** ($D_1, D_2, \dots, D_{1000}$) üretilir (negatif değerler 0'a kırpılır).
+3. **141 farklı üretim miktarını test eder:** $0.7\mu$ ile $1.4\mu$ arasında 141 aday üretim miktarı ($Q$) için 1.000 senaryonun tamamında şu iki kayıp hesaplanıp ortalaması alınır:
+   * **Fazla üretim kaybı:** $\max(0,\; Q - D_i) \times C_o$
+   * **Eksik üretim kaybı:** $\max(0,\; D_i - Q) \times C_u$
+   * **Toplam beklenen maliyet:** $\text{Fazla kayıp} + \text{Eksik kayıp}$
+4. **Optimum noktayı seçer:** Toplam beklenen maliyeti en küçük yapan $Q^*$ değeri (**Optimum üretim miktarı**) seçilir.
+
+#### D) Grafik Nasıl Okunur?
+* **Koyu ana çizgi (Toplam beklenen maliyet):** "U" (çanak) biçimindedir; bu çanağın en dip noktası en ekonomik üretim miktarıdır.
+* **Gri çizgi (Fazla üretim kaybı):** Üretim miktarı arttıkça sağa doğru yükselir.
+* **Kırmızı çizgi (Eksik üretim kaybı):** Üretim miktarı azaldıkça sola doğru hızla yükselir.
+* **Kesikli yeşil dikey çizgi (`Optimum`):** En düşük toplam maliyeti veren önerilen üretim noktasıdır (örn. `66.9 kg`).
+* **Noktalı gri dikey çizgi (`Beklenen talep`):** Yapay zekanın tahmin ettiği ortalama taleptir (örn. `63.7 kg`).
+
+#### E) Maliyet Dengesine Göre 3 Senaryo
+| Maliyet Durumu | Sistemin Kararı | Neden? |
+| :--- | :--- | :--- |
+| **$C_u > C_o$** *(örn. 75 ₺ > 35 ₺)* | **Talepten fazla üret** (`+%5.0` emniyet payı) | Öğrenciyi aç bırakmak israftan daha pahalıdır. |
+| **$C_o > C_u$** *(örn. 100 ₺ > 20 ₺)* | **Talepten az üret** (temkinli üretim) | Yemeğin artması eksik kalmasından daha pahalıdır. |
+| **$C_u = C_o$** *(örn. 50 ₺ = 50 ₺)* | **Tam talep düzeyinde üret** | İki risk eşit ağırlıktadır. |
+
+> **Hocaya Sunumda Kullanılabilecek Özet Cümle:**  
+> *"Hocam, 2. sekmede yapay zekanın tahmin ettiği talep etrafında %12 belirsizlikle 1.000 olası gün senaryosu simüle ediyoruz. Aşçı veya idare fazla ve eksik üretimin kilogram maliyetini girdiğinde, sistem U biçimli toplam maliyet eğrisinin en dip noktasını bularak en düşük beklenen zararı veren optimum pişirme miktarını canlı olarak hesaplıyor ve 1. sekmedeki öneriyi otomatik güncelliyor."*
 
 ### 3. Sekme: `Model` (Başarım, Veri Analizi ve Çoklu Algoritma Karşılaştırması)
 * Üstte 3 özet kart: **Veri havuzu (1.572 gün)**, **Ortalama hata (MAE)** ve **Açıklanan varyans ($R^2$)**.
