@@ -38,9 +38,9 @@
 
 #### Somut Örneklerle Yeni Değişkenlerimiz:
 1. **`Planned_Surplus` (Planlanan Fazlalık = Pişirilen - Beklenen Talep):**
-   * *Örnek:* Aşçı o gün 340 kg kuru fasulye pişirmeyi planlamış, ama beklenen öğrenci talebi 300 kg. $340 - 300 = +40\text{ kg}$ planlanan fazlalık var. Model daha sabahın başında tencereye 40 kg fazla yemek konduğunu anlar.
+   * *Örnek:* Aşçı o gün 340 kg kuru fasulye pişirmeyi planlamış, ama beklenen öğrenci talebi 300 kg. `340 - 300 = +40 kg` planlanan fazlalık var. Model daha sabahın başında tencereye 40 kg fazla yemek konduğunu anlar.
 2. **`Order_Cover` (Sipariş Karşılama Oranı = Pişirilen / Talep):**
-   * $340 / 300 = 1.13$ (Yani talepten **%13 daha fazla** üretilmiş). Bu oran 1.0'ın altındaysa (örneğin 0.80) model anlar ki: *"İsraf sıfır olacak ama öğrenciler aç kalacak!"*
+   * `340 / 300 = 1.13` (Yani talepten **%13 daha fazla** üretilmiş). Bu oran 1.0'ın altındaysa (örneğin 0.80) model anlar ki: *"İsraf sıfır olacak ama öğrenciler aç kalacak!"*
 3. **Takvim & Zaman:** Günü (`DayOfWeek`), ayı (`Month`) ve hafta sonu mu (`IsWeekend`) olduğunu sayısallaştırdık. Cuma günleri öğrencilerin erken memlekete gitme eğilimini model bu sayede yakalar.
 
 ---
@@ -48,12 +48,12 @@
 ### 4. Hafta: Baseline (Referans) Modeller
 * **Ne Yaptık?** Yapay zeka kurmadan önce, "Hiç yapay zeka olmasaydı düz mantıkla ne kadar hata yapardık?" sorusunun cevabını çıkardık.
 
-| Model Yaklaşımı | Nasıl Çalışır? | MAE (Kaç kg Yanıldı?) | $R^2$ Başarısı |
+| Model Yaklaşımı | Nasıl Çalışır? | MAE (Kaç kg Yanıldı?) | R² Başarısı |
 | :--- | :--- | :---: | :---: |
 | **1. Sabit Medyan Kuralı** | *"Her gün geçmiş medyan kadar israf olur varsayalım."* | **3.04 kg** | Negatif (-0.07) |
 | **2. Naif Fazlalık Kuralı** | *"Planlanan fazlalığın geçmiş oranına göre israf olur diyelim."* | **1.10 kg** | %83.0 |
 
-* **Hocaya Vurgu:** *"Hocam, sadece ortalamaya bakarak yemek pişiren bir yemekhane her gün ortalama 3 kilodan fazla sapma yaşar. 3. haftada türettiğimiz `Planned_Surplus` değişkeni tek başına hatayı 1.10 kg'a düşürdü; Random Forest modelimiz ise bunu 0.92 kg'a indirip $R^2$'yi %87.5'e çıkardı."*
+* **Hocaya Vurgu:** *"Hocam, sadece ortalamaya bakarak yemek pişiren bir yemekhane her gün ortalama 3 kilodan fazla sapma yaşar. 3. haftada türettiğimiz `Planned_Surplus` değişkeni tek başına hatayı 1.10 kg'a düşürdü; Random Forest modelimiz ise bunu 0.92 kg'a indirip R²'yi %87.5'e çıkardı."*
 
 ---
 
@@ -66,10 +66,10 @@
 #### Eğittiğimiz 4 Üretim Modelinin Görevleri ve Başarı Karnesi:
 
 1. **Günlük Talep Tahmin Modeli (`RandomForestRegressor` Pipeline):**
-   * **MAE:** **7.86 kg** *(Sabit medyan 12.04 kg'a göre %34.7 iyileşme)* · **$R^2$:** **%58.2**
+   * **MAE:** **7.86 kg** *(Sabit medyan 12.04 kg'a göre %34.7 iyileşme)* · **R²:** **%58.2**
 2. **İsraf Miktarı Regresyon Modeli (`RandomForestRegressor` Pipeline):**
    * **MAE (Ortalama Hata):** **0.92 kg** · **RMSE:** **2.83 kg**
-   * **$R^2$ Skoru:** **%87.5** *(Hem sabit medyandan [3.04 kg] hem de naif fazlalık kuralından [1.10 kg] açıkça daha başarılı).*
+   * **R² Skoru:** **%87.5** *(Hem sabit medyandan [3.04 kg] hem de naif fazlalık kuralından [1.10 kg] açıkça daha başarılı).*
 3. **Kantil (Quantile P50 / P90) Modeli (`HistGradientBoostingRegressor`):**
    * **P50 (Medyan):** Normal şartlarda aşılmayacak taahhüt miktarı.
    * **P90 (Emniyet Sınırı):** En olumsuz koşulda bile israfın kalacağı tavan sınır (test döneminde **%86.3 kapsama**; hedef %90'a oldukça yakın).
@@ -83,11 +83,13 @@
 
 #### Gerçek Hayat Örneğiyle Mantık:
 * Normalde simetrik modellerde 1 kg fazla üretmek ile 1 kg eksik üretmek eşit kabul edilir. Ama yemekhanede eşit değildir!
-  * **Fazla Üretim Maliyeti ($C_o = 35$ ₺/kg):** Pişip artan 1 kg yemeğin hammadde ve çöpe dökme maliyeti.
-  * **Eksik Üretim Maliyeti ($C_u = 75$ ₺/kg):** Yemek erken bittiğinde aç kalan öğrencinin tepkisi, idari kriz ve dışarıdan acil börek/ekmek getirtme maliyeti.
+  * **Fazla Üretim Maliyeti (Cₒ = 35 ₺/kg):** Pişip artan 1 kg yemeğin hammadde ve çöpe dökme maliyeti.
+  * **Eksik Üretim Maliyeti (Cᵤ = 75 ₺/kg):** Yemek erken bittiğinde aç kalan öğrencinin tepkisi, idari kriz ve dışarıdan acil börek/ekmek getirtme maliyeti.
 
 #### Newsvendor Kritik Fraktili Formülü:
-$$CR = \frac{C_u}{C_u + C_o} = \frac{75}{75 + 35} = \frac{75}{110} \approx \%68.2$$
+```text
+CR = Cᵤ / (Cᵤ + Cₒ) = 75 / (75 + 35) = 75 / 110 ≈ %68.2
+```
 
 * **Aşçıya Çıkan Tavsiye:**
   > *"Öğrenciyi aç bırakmanın cezası (75 ₺) yemek artırmaktan (35 ₺) çok daha ağırdır. Kritik oran %68 olduğu için, ortalama talep 300 kg olsa bile, risk almamak adına **emniyet payıyla birlikte 318 kg** pişirirsen toplam beklenen zararını en aza indirirsin."*
@@ -125,26 +127,28 @@ Bu sekme, *"Yapay zeka talebi 63.7 kg tahmin etti; peki gerçekten tam 63.7 kg m
 #### A) Arka Plandaki Mantık: Newsvendor (Gazeteci Çocuk) Modeli
 * Yemekhanedeki sıcak yemek, tıpkı günlük gazete gibi **tek günlük (bozulabilir)** bir üründür; akşam artan yemek ertesi gün satılamaz.
 * Üstelik yemekhanede **fazla pişirmek** ile **eksik pişirmek** aynı ağırlıkta değildir:
-  * **Fazla üretim maliyeti ($C_o$, varsayılan `35 ₺/kg`):** Pişip artan 1 kg yemeğin hammadde, enerji ve çöpe gitme/bertaraf maliyetidir.
-  * **Eksik üretim maliyeti ($C_u$, varsayılan `75 ₺/kg`):** Yemek erken bittiğinde aç kalan öğrencinin memnuniyetsizliği, idari şikayet ve acil dışarıdan takviye maliyetidir.
+  * **Fazla üretim maliyeti (Cₒ, varsayılan `35 ₺/kg`):** Pişip artan 1 kg yemeğin hammadde, enerji ve çöpe gitme/bertaraf maliyetidir.
+  * **Eksik üretim maliyeti (Cᵤ, varsayılan `75 ₺/kg`):** Yemek erken bittiğinde aç kalan öğrencinin memnuniyetsizliği, idari şikayet ve acil dışarıdan takviye maliyetidir.
 
 #### B) Ekrandaki Üst Kart: Birim Maliyet Parametreleri ve Kritik Hizmet Oranı
-Kullanıcı sekmenin üstündeki kartta iki birim maliyeti (`Fazla üretim maliyeti` ve `Eksik üretim maliyeti`) istediği gibi değiştirebilir. Sağ sütunda sistem otomatik olarak **Kritik Hizmet Oranı ($CR$)** değerini hesaplar:
+Kullanıcı sekmenin üstündeki kartta iki birim maliyeti (`Fazla üretim maliyeti` ve `Eksik üretim maliyeti`) istediği gibi değiştirebilir. Sağ sütunda sistem otomatik olarak **Kritik Hizmet Oranı (CR)** değerini hesaplar:
 
-$$CR = \frac{C_u}{C_u + C_o}$$
+```text
+CR = Cᵤ / (Cᵤ + Cₒ)
+```
 
-* **Örnek (Varsayılan `35 ₺` ve `75 ₺`):** $CR = \frac{75}{75 + 35} = \%68.2$ → *"Gelen talebi en az %68.2 olasılıkla karşılayacak düzeyde üretim yapmalısın."*
+* **Örnek (Varsayılan `35 ₺` ve `75 ₺`):** `CR = 75 / (75 + 35) = %68.2` → *"Gelen talebi en az %68.2 olasılıkla karşılayacak düzeyde üretim yapmalısın."*
 * **Canlı Senkronizasyon:** Bu sekmede birim maliyetler değiştirildiği an (`st.session_state["fazla_maliyet"]`, `st.session_state["eksik_maliyet"]`), 1. sekmedeki (`Bugün`) önerilen üretim miktarı ve emniyet payı rozeti de **anında** yeni maliyetlere göre güncellenir.
 
 #### C) 1.000 Senaryolu Monte Carlo Simülasyonu Nasıl Çalışır? (`moduller/analiz.py`)
 `maliyet_simulasyonu_yap()` fonksiyonu her değişiklikte şu 4 adımı milisaniyeler içinde çalıştırır:
-1. **Beklenen talebi alır:** `Bugün` sekmesindeki tahmini/seçili beklenen talep ($\mu$, örn. `63.7 kg`) merkeze alınır.
-2. **Belirsizlik senaryoları üretir:** Gerçek talebin her gün tam $\mu$ gelmeyeceği bilinir. $\mu$ etrafında **%12 standart sapma** ($\sigma = 0.12\mu$) ile normal dağılımdan **1.000 adet olası gün sonu talep senaryosu** ($D_1, D_2, \dots, D_{1000}$) üretilir (negatif değerler 0'a kırpılır).
-3. **141 farklı üretim miktarını test eder:** $0.7\mu$ ile $1.4\mu$ arasında 141 aday üretim miktarı ($Q$) için 1.000 senaryonun tamamında şu iki kayıp hesaplanıp ortalaması alınır:
-   * **Fazla üretim kaybı:** $\max(0,\; Q - D_i) \times C_o$
-   * **Eksik üretim kaybı:** $\max(0,\; D_i - Q) \times C_u$
-   * **Toplam beklenen maliyet:** $\text{Fazla kayıp} + \text{Eksik kayıp}$
-4. **Optimum noktayı seçer:** Toplam beklenen maliyeti en küçük yapan $Q^*$ değeri (**Optimum üretim miktarı**) seçilir.
+1. **Beklenen talebi alır:** `Bugün` sekmesindeki tahmini/seçili beklenen talep (ortalama `μ`, örn. `63.7 kg`) merkeze alınır.
+2. **Belirsizlik senaryoları üretir:** Gerçek talebin her gün tam `μ` gelmeyeceği bilinir. Ortalama talep etrafında **%12 standart sapma** (`σ = 0.12 × μ`) ile normal dağılımdan **1.000 adet olası gün sonu talep senaryosu** (`D₁, D₂, ..., D₁₀₀₀`) üretilir (negatif değerler 0'a kırpılır).
+3. **141 farklı üretim miktarını test eder:** `0.7 × μ` ile `1.4 × μ` arasında 141 aday üretim miktarı (`Q`) için 1.000 senaryonun tamamında şu iki kayıp hesaplanıp ortalaması alınır:
+   * **Fazla üretim kaybı:** `max(0, Q - Dᵢ) × Cₒ`
+   * **Eksik üretim kaybı:** `max(0, Dᵢ - Q) × Cᵤ`
+   * **Toplam beklenen maliyet:** `Fazla kayıp + Eksik kayıp`
+4. **Optimum noktayı seçer:** Toplam beklenen maliyeti en küçük yapan `Q*` değeri (**Optimum üretim miktarı**) seçilir.
 
 #### D) Grafik Nasıl Okunur?
 * **Koyu ana çizgi (Toplam beklenen maliyet):** "U" (çanak) biçimindedir; bu çanağın en dip noktası en ekonomik üretim miktarıdır.
@@ -156,20 +160,20 @@ $$CR = \frac{C_u}{C_u + C_o}$$
 #### E) Maliyet Dengesine Göre 3 Senaryo
 | Maliyet Durumu | Sistemin Kararı | Neden? |
 | :--- | :--- | :--- |
-| **$C_u > C_o$** *(örn. 75 ₺ > 35 ₺)* | **Talepten fazla üret** (`+%5.0` emniyet payı) | Öğrenciyi aç bırakmak israftan daha pahalıdır. |
-| **$C_o > C_u$** *(örn. 100 ₺ > 20 ₺)* | **Talepten az üret** (temkinli üretim) | Yemeğin artması eksik kalmasından daha pahalıdır. |
-| **$C_u = C_o$** *(örn. 50 ₺ = 50 ₺)* | **Tam talep düzeyinde üret** | İki risk eşit ağırlıktadır. |
+| **Cᵤ > Cₒ** *(örn. 75 ₺ > 35 ₺)* | **Talepten fazla üret** (`+%5.0` emniyet payı) | Öğrenciyi aç bırakmak israftan daha pahalıdır. |
+| **Cₒ > Cᵤ** *(örn. 100 ₺ > 20 ₺)* | **Talepten az üret** (temkinli üretim) | Yemeğin artması eksik kalmasından daha pahalıdır. |
+| **Cᵤ = Cₒ** *(örn. 50 ₺ = 50 ₺)* | **Tam talep düzeyinde üret** | İki risk eşit ağırlıktadır. |
 
 > **Hocaya Sunumda Kullanılabilecek Özet Cümle:**  
 > *"Hocam, 2. sekmede yapay zekanın tahmin ettiği talep etrafında %12 belirsizlikle 1.000 olası gün senaryosu simüle ediyoruz. Aşçı veya idare fazla ve eksik üretimin kilogram maliyetini girdiğinde, sistem U biçimli toplam maliyet eğrisinin en dip noktasını bularak en düşük beklenen zararı veren optimum pişirme miktarını canlı olarak hesaplıyor ve 1. sekmedeki öneriyi otomatik güncelliyor."*
 
 ### 3. Sekme: `Model` (Başarım, Veri Analizi ve Çoklu Algoritma Karşılaştırması)
-* Üstte 3 özet kart: **Veri havuzu (1.572 gün)**, **Ortalama hata (MAE)** ve **Açıklanan varyans ($R^2$)**.
+* Üstte 3 özet kart: **Veri havuzu (1.572 gün)**, **Ortalama hata (MAE)** ve **Açıklanan varyans (R²)**.
 * **Son girdi için farklı modellerin israf tahmini:** `Bugün` sekmesinde çalıştırılan son girdi için 4 algoritmanın (HGB, Random Forest, XGBoost, CatBoost) anlık tahmin kıyaslaması.
 * **Açılır analiz bölümleri:**
   * *Veri seti dağılımı ve israf nedenleri:* Sıfır israf oranı, ortalama günlük israf, histogram ve neden sayımları.
   * *Hangi değişkenler belirleyici?:* Test dönemi (Ekim–Aralık) üzerinde **canlı hesaplanan** permütasyon önemi ve referans kurallarla karşılaştırma tablosu.
-  * *Talep modelleri karşılaştırması* ve *İsraf modelleri karşılaştırması:* 4 algoritmanın MAE, RMSE ve $R^2$ tabloları ile grafikleri.
+  * *Talep modelleri karşılaştırması* ve *İsraf modelleri karşılaştırması:* 4 algoritmanın MAE, RMSE ve R² tabloları ile grafikleri.
 
 ---
 
@@ -177,7 +181,7 @@ $$CR = \frac{C_u}{C_u + C_o}$$
 
 ### ❓ Soru 1: "Neden derin öğrenme (LSTM, Yapay Sinir Ağları) değil de ağaç tabanlı topluluk modelleri (Random Forest & HistGradientBoosting) kullandınız?"
 > **Cevabınız:**  
-> *"Hocam, tabular (tablo) verilerde ve 1.500 satır ölçeğindeki operasyonel iş problemlerinde ağaç tabanlı topluluk yöntemleri (Random Forest, HistGradientBoosting, XGBoost, CatBoost) derin öğrenmeye kıyasla daha az veriyle aşırı öğrenmeye düşmeden çok daha yüksek genelleme başarısı verir. Dört algoritmayı aynı test setinde yarıştırdık: noktasal talep ve israf tahmininde en düşük hata ve en yüksek $R^2$'yi veren Random Forest'ı, P50/P90 kantil sınırları için ise bunu yerel olarak destekleyen HistGradientBoosting'i üretim hattına aldık."*
+> *"Hocam, tabular (tablo) verilerde ve 1.500 satır ölçeğindeki operasyonel iş problemlerinde ağaç tabanlı topluluk yöntemleri (Random Forest, HistGradientBoosting, XGBoost, CatBoost) derin öğrenmeye kıyasla daha az veriyle aşırı öğrenmeye düşmeden çok daha yüksek genelleme başarısı verir. Dört algoritmayı aynı test setinde yarıştırdık: noktasal talep ve israf tahmininde en düşük hata ve en yüksek R²'yi veren Random Forest'ı, P50/P90 kantil sınırları için ise bunu yerel olarak destekleyen HistGradientBoosting'i üretim hattına aldık."*
 
 ### ❓ Soru 2: "Neden tek bir regresyon modeli yetmedi de Quantile (P50/P90) ve Sınıflandırma modelleri de eklediniz?"
 > **Cevabınız:**  
@@ -219,8 +223,8 @@ $$CR = \frac{C_u}{C_u + C_o}$$
 * **Sınıflandırıcı hedef etiketi notu:** Girdi olarak sıcaklık ve raf ömrü çıkarılsa da Kaggle veri setinin hedef `Waste_Reason` sütunu `Expired` (Bayatlama / SKT) ve `Storage Issue` (Depolama Sorunu) sınıflarını hâlâ içerir. Yemekhane bağlamında `Expired`, gün sonu tazeliğini yitiren/bekleyen ürünleri temsil eder; gerçek üniversite verisiyle bu sınıf listesi yemekhane operasyonuna göre sadeleştirilebilir.
 
 ### C) Güncel Üretim Modelleri Başarımı (Temiz Veri Testi: Ekim–Aralık, 365 gün)
-* **1. Aşama — Talep Modeli (Random Forest Pipeline):** **MAE 7.86 kg**, **RMSE 9.96 kg**, **$R^2$ 0.582** (sabit medyan 12.04 kg'a göre **%34.7 iyileşme**).
-* **2. Aşama — İsraf Regresyonu (Random Forest Pipeline):** **MAE 0.92 kg**, **RMSE 2.83 kg**, **$R^2$ 0.875** (sabit medyan 3.04 kg ve naif fazlalık kuralı 1.10 kg'ın ikisini de geçer).
+* **1. Aşama — Talep Modeli (Random Forest Pipeline):** **MAE 7.86 kg**, **RMSE 9.96 kg**, **R² 0.582** (sabit medyan 12.04 kg'a göre **%34.7 iyileşme**).
+* **2. Aşama — İsraf Regresyonu (Random Forest Pipeline):** **MAE 0.92 kg**, **RMSE 2.83 kg**, **R² 0.875** (sabit medyan 3.04 kg ve naif fazlalık kuralı 1.10 kg'ın ikisini de geçer).
 * **Kantil Modeli (HGB):** **P90 kapsama %86.3** (`P90 ≥ P50` ve `0 ≤ israf ≤ üretim` fiziksel sınırları zorunlu kılındı).
 * **İsraf Nedeni Sınıflandırıcı (HGB):** **%83.6 doğruluk** (`israf < 0.05 kg` olduğunda tutarlı olarak `"İsraf Yok"` döndürülür).
 
@@ -235,7 +239,7 @@ $$CR = \frac{C_u}{C_u + C_o}$$
 Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (Random Forest, HistGradientBoosting, XGBoost, CatBoost) aynı temiz veri (1.532 satır) ve zaman bazlı test kümesi (Ekim–Aralık, 365 gün) üzerinde sıfırdan eğitilerek adil eğitim süreleriyle karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
 
 #### 1. Aşama: Günlük Talep Tahmini Modelleri (`Daily_Demand` kg)
-| Model | MAE (kg) | RMSE (kg) | $R^2$ Skoru | Eğitim Süresi (s) | İyileşme (%) |
+| Model | MAE (kg) | RMSE (kg) | R² Skoru | Eğitim Süresi (s) | İyileşme (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Sabit Medyan (Referans) | 12.036 | 15.482 | -0.011 | 0.00 | %0.0 |
 | **Random Forest (Üretim)** | **7.856** | **9.960** | **0.582** | **0.36** | **%34.7** |
@@ -244,7 +248,7 @@ Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4
 | XGBoost | 9.601 | 12.042 | 0.389 | 0.36 | %20.2 |
 
 #### 2. Aşama: Gıda İsrafı Tahmini Modelleri (`Waste_Quantity` kg)
-| Model | MAE (kg) | RMSE (kg) | $R^2$ Skoru | Eğitim Süresi (s) | Sınıflandırma Doğruluğu | P90 Kapsama |
+| Model | MAE (kg) | RMSE (kg) | R² Skoru | Eğitim Süresi (s) | Sınıflandırma Doğruluğu | P90 Kapsama |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Sabit Medyan (Referans) | 3.038 | 8.280 | -0.069 | 0.00 | - | - |
 | **Random Forest (Üretim)** | **0.917** | **2.831** | **0.875** | **0.61** | **%83.6** | - |
@@ -254,8 +258,8 @@ Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4
 
 * **Dürüst yorum:**
   * **Talep tahmininde** CatBoost (`0.587`) ve Random Forest (`0.582`) açık ara en iyi skorları verirken, Random Forest 16 kat daha hızlı (`0.30s`) ve ek kütüphane gerektirmediği için üretim talep modeli olarak seçilmiştir.
-  * **İsraf tahmininde** noktasal regresyonda **Random Forest** en yüksek $R^2$ (`0.875`), en düşük RMSE (`2.831 kg`) ve `0.61s` hızla üretim regresörü seçilmiştir; **HistGradientBoosting** ise scikit-learn içinde yerel **P50/P90 kantil regresyonunu** (`%86.3` P90 kapsama) doğrudan desteklediği için kantil/risk tavanı modeli olarak kullanılmaktadır.
-* **Hocaya söylenecek:** *"Her iki görevde dört algoritmayı adil koşullarda kıyasladık: noktasal talep ve israf tahmininde en yüksek $R^2$ ve en hızlı eğitimi veren Random Forest'ı, P50/P90 risk tavanları için ise kantil regresyonunu doğal destekleyen HistGradientBoosting'i üretim hattına aldık."*
+  * **İsraf tahmininde** noktasal regresyonda **Random Forest** en yüksek R² (`0.875`), en düşük RMSE (`2.831 kg`) ve `0.61s` hızla üretim regresörü seçilmiştir; **HistGradientBoosting** ise scikit-learn içinde yerel **P50/P90 kantil regresyonunu** (`%86.3` P90 kapsama) doğrudan desteklediği için kantil/risk tavanı modeli olarak kullanılmaktadır.
+* **Hocaya söylenecek:** *"Her iki görevde dört algoritmayı adil koşullarda kıyasladık: noktasal talep ve israf tahmininde en yüksek R² ve en hızlı eğitimi veren Random Forest'ı, P50/P90 risk tavanları için ise kantil regresyonunu doğal destekleyen HistGradientBoosting'i üretim hattına aldık."*
 
 ---
 

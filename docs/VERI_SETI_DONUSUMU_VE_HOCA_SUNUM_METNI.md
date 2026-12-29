@@ -99,7 +99,7 @@ Hocana sunum yaparken slaytın veya ekranın başına geçtiğinde şu cümleler
 > * *Birincisi; üniversite yemekhanesinde sıcak yemeğin raf ömrü doğası gereği 1 gündür ve endüstriyel soğuk odalar otomatiktir; aşçı her sabah derece ölçmez.*
 > * *İkincisi ve en önemlisi; Açıklanabilir Yapay Zeka (XAI) analizlerimizde sıcaklığın israfa etkisinin **sadece %0.3** olduğunu matematiksel olarak kanıtladık.*
 > 
-> *Böylece aşçının karşısına çıkan arayüzü gereksiz parametrelerden arındırıp, tamamen operasyonel gerçekliğe dayanan, **israf tahmininde ortalama yanılma payı 0.92 kg ($R^2 = \%87.5$) olan** son derece başarılı bir model altyapısı elde ettik."*
+> *Böylece aşçının karşısına çıkan arayüzü gereksiz parametrelerden arındırıp, tamamen operasyonel gerçekliğe dayanan, **israf tahmininde ortalama yanılma payı 0.92 kg (R² = %87.5) olan** son derece başarılı bir model altyapısı elde ettik."*
 
 ---
 
