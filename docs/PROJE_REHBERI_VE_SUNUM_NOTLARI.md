@@ -29,7 +29,7 @@
 ### 2. Hafta: Veri Temizleme & Kurumsal Özelleştirme
 * **Ne Yaptık?** Kaggle'dan temin ettiğimiz 8.000 satırlık ham açık veri setini aldık.
 * **Hocaya Anlatım:** 
-  > *"Hocam, ilk indirdiğimiz veri setinde süpermarket rafları, lüks restoranlar ve eve paket servis yapan hayalet mutfaklar vardı. Bir süpermarketteki konserve bisküvi israfı ile bir üniversite yemekhanesindeki sulu yemek israfının dinamiği aynı olamaz. Projemiz %100 'Üniversite Yemekhanesi' odaklı olduğu için süpermarket ve restoranları tamamen eledik; geriye sadece **1.572 günlük saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık."*
+  > *"Hocam, ilk indirdiğimiz veri setinde süpermarket rafları, lüks restoranlar ve eve paket servis yapan hayalet mutfaklar vardı. Bir süpermarketteki konserve bisküvi israfı ile bir üniversite yemekhanesindeki sulu yemek israfının dinamiği aynı olamaz. Projemiz %100 'Üniversite Yemekhanesi' odaklı olduğu için süpermarket ve restoranları tamamen eledik; geriye sadece **1 yıllık (360 gün) 1.572 menü kaydından oluşan saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık."*
 
 ---
 
@@ -61,7 +61,7 @@
 
 #### Neden Rastgele Değil de "Zaman Bazlı (Time-Split)" Böldük?
 * **Hocanın En Sevdiği Tuzak Soru:** *"Veriyi rastgele mi böldünüz?"*
-* **Cevabınız:** *"Kesinlikle hayır hocam. Zaman serisi ve talep tahmininde rastgele (Random Split) bölme yapılırsa geleceğin bilgisi geçmişe sızar (Data Leakage). Gerçek hayatta bir aşçı 15 Kasım'ın yemeğini pişirirken 20 Kasım'ın verisini bilemez, sadece dünü bilebilir. Bu yüzden eksik talepli 40 satırı temizledikten sonra kalan **1.532 temiz kaydı** **Ocak – Eylül (1.167 gün)** eğitim kümesi, hiç görülmemiş **Ekim – Aralık (365 gün)** ise test kümesi olarak ayırdık."*
+* **Cevabınız:** *"Kesinlikle hayır hocam. Zaman serisi ve talep tahmininde rastgele (Random Split) bölme yapılırsa geleceğin bilgisi geçmişe sızar (Data Leakage). Gerçek hayatta bir aşçı 15 Kasım'ın yemeğini pişirirken 20 Kasım'ın verisini bilemez, sadece dünü bilebilir. Bu yüzden eksik talepli 40 satırı temizledikten sonra kalan **1.532 temiz menü kaydını (360 gün)** **Ocak – Eylül (1.167 kayıt / 270 gün)** eğitim kümesi, hiç görülmemiş **Ekim – Aralık (365 kayıt / 90 gün)** ise test kümesi olarak ayırdık."*
 
 #### Eğittiğimiz 4 Üretim Modelinin Görevleri ve Başarı Karnesi:
 
@@ -168,12 +168,50 @@ CR = Cᵤ / (Cᵤ + Cₒ)
 > *"Hocam, 2. sekmede yapay zekanın tahmin ettiği talep etrafında %12 belirsizlikle 1.000 olası gün senaryosu simüle ediyoruz. Aşçı veya idare fazla ve eksik üretimin kilogram maliyetini girdiğinde, sistem U biçimli toplam maliyet eğrisinin en dip noktasını bularak en düşük beklenen zararı veren optimum pişirme miktarını canlı olarak hesaplıyor ve 1. sekmedeki öneriyi otomatik güncelliyor."*
 
 ### 3. Sekme: `Model` (Başarım, Veri Analizi ve Çoklu Algoritma Karşılaştırması)
-* Üstte 3 özet kart: **Veri havuzu (1.572 gün)**, **Ortalama hata (MAE)** ve **Açıklanan varyans (R²)**.
-* **Son girdi için farklı modellerin israf tahmini:** `Bugün` sekmesinde çalıştırılan son girdi için 4 algoritmanın (HGB, Random Forest, XGBoost, CatBoost) anlık tahmin kıyaslaması.
-* **Açılır analiz bölümleri:**
-  * *Veri seti dağılımı ve israf nedenleri:* Sıfır israf oranı, ortalama günlük israf, histogram ve neden sayımları.
-  * *Hangi değişkenler belirleyici?:* Test dönemi (Ekim–Aralık) üzerinde **canlı hesaplanan** permütasyon önemi ve referans kurallarla karşılaştırma tablosu.
-  * *Talep modelleri karşılaştırması* ve *İsraf modelleri karşılaştırması:* 4 algoritmanın MAE, RMSE ve R² tabloları ile grafikleri.
+
+Bu sekme, *"Bu yapay zeka modellerine neden güvenmeliyim, hangi verilere dayanıyorlar ve neden bu algoritmalar seçildi?"* sorusuna **şeffaf ve bilimsel** kanıt sunar (`moduller/sekme_model.py`).
+
+#### A) Üstteki 3 Özet Kart (Genel Karne)
+1. **Veri havuzu (`1.572 kayıt`):** Alt notta `360 gün · 1.532 temiz kayıt` bilgisini gösterir. Her günde birden fazla menü kategorisi (Sıcak Yemek, Et, Ekmek, Sebze vb.) bulunduğu için 1 yıllık (360 gün) veride toplam 1.572 kayıt yer alır; 40 eksik satır elenerek 1.532 temiz kayıtla eğitim yapılır.
+2. **Ortalama Mutlak Hata — MAE (`Mean Absolute Error`, `0.92 kg`):** Tahmin ile gerçek değer arasındaki ortalama kilogram farkıdır; **ne kadar düşükse model o kadar isabetlidir.** Ekim–Aralık test döneminde üretim israf modelinin (Random Forest) ortalama 0.92 kg yanıldığını gösterir (`model_karsilastirma.csv` dosyasından canlı okunur).
+3. **Açıklanan Varyans — R² (`R-kare / Belirlilik Katsayısı`, `0.88`):** Modelin gerçek verideki değişimin yüzde kaçını açıklayabildiğini ölçer (`0` ile `1` arası; `1`'e ne kadar yakınsa o kadar iyi, `0`'ın altı başarısızdır). `0.88` değeri, israftaki değişimin yaklaşık **%88'inin** model tarafından doğru yakalandığını gösterir.
+
+#### B) "Son Girdi İçin Farklı Modellerin İsraf Tahmini" Kartı
+* `Bugün` sekmesinde **"İsraf ve riski hesapla"** düğmesine basıldığında, aynı günün koşulları aynı anda **4 farklı makine öğrenmesi algoritmasına** sorulur:
+  1. **Random Forest (Rastgele Orman — üretim):** Yüzlerce karar ağacının ortalamasını alır; gürültüye dayanıklı ve dengelidir *(yeşil vurgu ile öne çıkarılır)*.
+  2. **HistGradientBoosting (Hızlı Gradyan Artırma):** Önceki ağacın hatasını bir sonraki ağaçla düzeltir; kantil sınırlarını doğrudan destekler.
+  3. **XGBoost (Aşırı Gradyan Artırma):** Literatürde sık kullanılan yüksek performanslı gradyan artırma algoritmasıdır.
+  4. **CatBoost:** Kategorik (metin) verileri otomatik işleyen gradyan artırma algoritmasıdır.
+* Dört modelin tahmini yatay çubuk grafikte yan yana gösterilir. Modellerin birbirine yakın değerler üretmesi, tahminin tek bir algoritmanın tesadüfü değil tutarlı bir örüntü olduğunu kanıtlar.
+* Henüz tahmin çalıştırılmadıysa kullanıcıyı `Bugün` sekmesine yönlendiren bilgilendirme kutusu görünür.
+
+#### C) 4 Detaylı Açılır Analiz Bölümü (Açılır Panel / Expander)
+
+1. **Veri seti dağılımı ve israf nedenleri:**
+   * **Sıfır israf oranı** (atıksız kapanan günlerin yüzdesi) ve **Ortalama günlük israf (kg)** kartları.
+   * **İsraf miktarı dağılımı (Histogram — sıklık grafiği):** Hangi kilogram aralığının kaç gün yaşandığını çubuklarla gösterir; çoğu gün israfın 0–5 kg arasında toplandığını, nadir günlerde yüksek israf olduğunu ortaya koyar.
+   * **İsraf nedenleri grafiği:** Geçmiş kayıtlarda hangi nedenin kaç kez görüldüğünü Türkçe etiketlerle listeler.
+
+2. **Hangi değişkenler belirleyici? (Permütasyon önemi ve referans karşılaştırma):**
+   * **Genel XAI (`Global Explainable AI` — Genel Açıklanabilir Yapay Zeka) / Permütasyon Önemi (`Permutation Importance`):** Modelin genel olarak hangi bilgiye ne kadar güvendiğini ölçer. `genel_onem_hesapla()` fonksiyonu Ekim–Aralık test dönemindeki her değişkenin değerlerini 8 kez rastgele karıştırır ve ortalama hatanın (**MAE** — ortalama mutlak hata) ne kadar bozulduğunu ölçer. Bir değişken karıştırılınca hata çok artıyorsa o değişken model için çok önemlidir (toplam %100'e ölçeklenir; ilk 2 etken yeşil vurgulanır).
+   * **Referans kurallarla karşılaştırma tablosu:** Üretim modelimizi (`Random Forest (Üretim) + HGB Kantil`: **MAE** [ortalama mutlak hata] `0.92 kg`, **R²** [açıklanan varyans] `0.88`, **P90** [en olumsuz %10'luk tavan sınırının gerçek veriyi kapsama oranı] `%86.3`) iki basit kuralla kıyaslar:
+     * *Sabit medyan:* Her gün geçmiş ortanca değer kadar israf olur varsayımı — **MAE** `3.04 kg`, **R²** `-0.07`
+     * *Naif fazlalık kuralı:* Sadece planlanan fazlalığın geçmiş oranıyla çarpılması — **MAE** `1.10 kg`, **R²** `0.83`
+     * Tabloda her sütunun en iyi değeri yeşil renkle otomatik vurgulanır.
+
+3. **Talep modelleri karşılaştırması:**
+   * `models/comparison/talep_model_karsilastirma.csv` tablosunu ve **MAE** (ortalama mutlak hata — düşük iyi), **RMSE** (`Root Mean Squared Error` — karekök ortalama kare hata; büyük hataları daha ağır cezalandırır, düşük iyi) ve **R²** (açıklanan varyans — yüksek iyi) grafiklerini gösterir.
+   * **Random Forest (Üretim)** satırı vurgulanır (`MAE 7.86 kg`, `RMSE 9.96 kg`, `R² 0.582`, `0.30s` eğitim süresi, sabit medyana göre `%34.7` iyileşme).
+
+4. **İsraf modelleri karşılaştırması:**
+   * `models/comparison/model_karsilastirma.csv` tablosunu ve **MAE** (ortalama mutlak hata), **RMSE** (büyük hatalara duyarlı hata ölçütü) ile **R²** (açıklanan varyans) grafiklerini gösterir.
+   * **Random Forest (Üretim)** (`MAE 0.917 kg`, `R² 0.875`) ile **HistGradientBoosting (Kantil — P50/P90 yüzdelik risk sınırlarını hesaplayan model)** (`P90 %86.3`) rollerinin neden ayrıldığı alt açıklamada özetlenir.
+
+#### D) "Modelleri ve veriyi yeniden yükle" Düğmesi
+* Terminalde `model_egit_uretim.py` veya `model_egit_karsilastir.py` çalıştırılıp yeni modeller üretildiğinde, uygulamayı kapatıp açmadan Streamlit önbelleğini (**`cache_resource`** — model önbelleği ve **`cache_data`** — veri önbelleği) temizleyip güncel dosyaları anında yükler.
+
+> **Hocaya Sunumda Kullanılabilecek Özet Cümle:**  
+> *"Hocam, 3. sekme sistemin bilimsel doğrulama panelidir. Burada sadece tek bir modelin sonucunu değil; 4 farklı algoritmanın aynı gün için anlık kıyaslamasını, test döneminde canlı hesaplanan permütasyon önemini, basit referans kurallarına göre elde ettiğimiz iyileşmeyi ve hem talep hem israf için 4 algoritmanın adil eğitim süresiyle MAE, RMSE ve R² performans karşılaştırmasını şeffaf biçimde sunuyoruz."*
 
 ---
 
@@ -222,7 +260,7 @@ CR = Cᵤ / (Cᵤ + Cₒ)
 * `Daily_Demand` değeri boş olan 40 satır hem talep hem israf eğitiminden temizlendi; böylece tüm modeller aynı **1.532 temiz satır** (1.167 eğitim / 365 test) üzerinde eğitildi.
 * **Sınıflandırıcı hedef etiketi notu:** Girdi olarak sıcaklık ve raf ömrü çıkarılsa da Kaggle veri setinin hedef `Waste_Reason` sütunu `Expired` (Bayatlama / SKT) ve `Storage Issue` (Depolama Sorunu) sınıflarını hâlâ içerir. Yemekhane bağlamında `Expired`, gün sonu tazeliğini yitiren/bekleyen ürünleri temsil eder; gerçek üniversite verisiyle bu sınıf listesi yemekhane operasyonuna göre sadeleştirilebilir.
 
-### C) Güncel Üretim Modelleri Başarımı (Temiz Veri Testi: Ekim–Aralık, 365 gün)
+### C) Güncel Üretim Modelleri Başarımı (Temiz Veri Testi: Ekim–Aralık, 365 kayıt / 90 gün)
 * **1. Aşama — Talep Modeli (Random Forest Pipeline):** **MAE 7.86 kg**, **RMSE 9.96 kg**, **R² 0.582** (sabit medyan 12.04 kg'a göre **%34.7 iyileşme**).
 * **2. Aşama — İsraf Regresyonu (Random Forest Pipeline):** **MAE 0.92 kg**, **RMSE 2.83 kg**, **R² 0.875** (sabit medyan 3.04 kg ve naif fazlalık kuralı 1.10 kg'ın ikisini de geçer).
 * **Kantil Modeli (HGB):** **P90 kapsama %86.3** (`P90 ≥ P50` ve `0 ≤ israf ≤ üretim` fiziksel sınırları zorunlu kılındı).
@@ -236,7 +274,7 @@ CR = Cᵤ / (Cᵤ + Cₒ)
 * Tüm kategori, öznitelik ve dosya yolu sabitleri `moduller/ayarlar.py` içinde tek kaynaktan yönetiliyor; eğitim scriptleri de aynı sabitleri kullanıyor.
 
 ### E) 2-Aşamalı Model Karşılaştırması (Talep & İsraf)
-Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (Random Forest, HistGradientBoosting, XGBoost, CatBoost) aynı temiz veri (1.532 satır) ve zaman bazlı test kümesi (Ekim–Aralık, 365 gün) üzerinde sıfırdan eğitilerek adil eğitim süreleriyle karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
+Sistemde hem 1. Aşama (Talep Tahmini) hem de 2. Aşama (İsraf Tahmini) için 4 farklı topluluk algoritması (Random Forest, HistGradientBoosting, XGBoost, CatBoost) aynı temiz veri (1.532 kayıt / 360 gün) ve zaman bazlı test kümesi (Ekim–Aralık, 365 kayıt / 90 gün) üzerinde sıfırdan eğitilerek adil eğitim süreleriyle karşılaştırılmıştır (`scripts/model_egit_karsilastir.py`):
 
 #### 1. Aşama: Günlük Talep Tahmini Modelleri (`Daily_Demand` kg)
 | Model | MAE (kg) | RMSE (kg) | R² Skoru | Eğitim Süresi (s) | İyileşme (%) |

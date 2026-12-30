@@ -26,7 +26,6 @@ def model_sekmesini_ciz(veri_seti: pd.DataFrame | None, aktif_tema: dict):
     # 3. Detaylı analiz açılır bölümlerini sırayla çiz.
     tema.bosluk_ekle(12)
     _veri_seti_bolumunu_ciz(veri_seti, aktif_tema)
-    _onem_bolumunu_ciz(aktif_tema, israf_karsilastirma)
     _karsilastirma_bolumunu_ciz("Talep modelleri karşılaştırması", talep_karsilastirma, aktif_tema)
     _karsilastirma_bolumunu_ciz(
         "İsraf modelleri karşılaştırması",
@@ -49,12 +48,12 @@ def model_sekmesini_ciz(veri_seti: pd.DataFrame | None, aktif_tema: dict):
 def _genel_metrikleri_ciz(veri_seti: pd.DataFrame | None, karsilastirma_tablosu: pd.DataFrame | None):
     """Üstteki 3 özet kartı (veri sayısı, MAE, R²) çizer."""
     if veri_seti is not None:
-        toplam_gun_metni = f"{len(veri_seti):,} gün".replace(",", ".")
+        toplam_kayit_metni = f"{len(veri_seti):,} kayıt".replace(",", ".")
+        benzersiz_gun = int(veri_seti["Date"].nunique())
         temiz_sayisi = len(veri_seti.dropna(subset=["Daily_Demand", "Planned_Surplus", "Order_Cover"]))
-        eksik_sayisi = len(veri_seti) - temiz_sayisi
-        veri_notu = f"{temiz_sayisi:,} temiz kayıt · {eksik_sayisi} eksik elendi".replace(",", ".")
+        veri_notu = f"{benzersiz_gun} gün · {temiz_sayisi:,} temiz kayıt".replace(",", ".")
     else:
-        toplam_gun_metni = "Veri yok"
+        toplam_kayit_metni = "Veri yok"
         veri_notu = "Üniversite yemekhanesi kayıtları"
 
     mae_metni, r2_metni = "0.92 kg", "0.88"
@@ -66,7 +65,7 @@ def _genel_metrikleri_ciz(veri_seti: pd.DataFrame | None, karsilastirma_tablosu:
             r2_metni = f"{float(uretim_satirlari.iloc[0]['R² Skoru']):.2f}"
 
     s1, s2, s3 = st.columns(3, gap="medium")
-    tema.metrik_karti_ciz(s1, "Veri havuzu", toplam_gun_metni, veri_notu)
+    tema.metrik_karti_ciz(s1, "Veri havuzu", toplam_kayit_metni, veri_notu)
     tema.metrik_karti_ciz(s2, "Ortalama hata (MAE)", mae_metni, "Ekim–Aralık zaman bazlı test", ton="vurgu")
     tema.metrik_karti_ciz(s3, "Açıklanan varyans (R²)", r2_metni, "İsraf tahmin modeli başarımı")
 
@@ -143,7 +142,7 @@ def _onem_bolumunu_ciz(aktif_tema: dict, karsilastirma_tablosu: pd.DataFrame | N
                 hgb_p90 = str(h_satir.iloc[0]["P90 Kapsama (%)"])
 
         # Üretim modelini temiz test dönemindeki basit kurallarla kıyaslayan referans tablosu.
-        st.markdown("**Referans kurallarla karşılaştırma (zaman bazlı temiz test · 365 gün)**")
+        st.markdown("**Referans kurallarla karşılaştırma (Ekim–Aralık test · 365 kayıt / 90 gün)**")
         referans_tablo = pd.DataFrame({
             "Yaklaşım": ["Sabit medyan", "Naif fazlalık kuralı", "Random Forest (Üretim) + HGB Kantil"],
             "MAE (kg)": [3.04, 1.10, uretim_mae],

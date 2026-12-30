@@ -26,7 +26,7 @@ Veri setindeki `Business_Type` (İşletme Türü) sütunu incelendiğinde şu da
 
 ### 1. Değişiklik: Kurumsal Filtreleme (Yemekhaneye İndirgeme)
 * **Ne Yaptık?** Süpermarket, restoran ve cloud kitchen verilerini (toplam **6.428 satır**) tamamen sildik.
-* **Sonuç:** Sadece **1.572 günlük saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık (`data/yemekhane_veriseti.csv`).
+* **Sonuç:** Sadece **1 yıllık (360 gün) 1.572 menü kaydından oluşan saf Üniversite Yemekhanesi (`Cafeteria`)** verisini bıraktık (`data/yemekhane_veriseti.csv`).
 * **Kalan Kategoriler:** Sıcak Yemek Menüsü (Prepared Food), Et/Tavuk (Meat), Ekmek (Bakery), Sebze/Salata (Vegetables), Meyve (Fruits), Süt/Yoğurt (Dairy).
 
 ---
@@ -86,7 +86,7 @@ Hocana sunum yaparken slaytın veya ekranın başına geçtiğinde şu cümleler
 > *"Hocam, projemizin veri hazırlık aşamasında literatüre ve mühendislik prensiplerine uygun olarak çok titiz bir veri temizleme ve dönüştürme süreci yürüttük:*
 > 
 > **1. Adım: Verinin Elenmesi ve Kurumsallaştırılması**  
-> *Kaggle'dan temin ettiğimiz ham veri seti 8.000 satırdan oluşuyordu ancak içinde süpermarketler, restoranlar ve hayalet mutfaklar gibi projemizle ilgisi olmayan işletmeler vardı. Bir süpermarketteki paketli gıdanın rafta bozulmasıyla, üniversite yemekhanesindeki sıcak yemeğin artması aynı şey değildir. Bu sebeple 6.428 satırlık alakasız veriyi eledik ve sadece **1.572 günlük saf Üniversite Yemekhanesi (`Cafeteria`)** verisini izole ettik.*
+> *Kaggle'dan temin ettiğimiz ham veri seti 8.000 satırdan oluşuyordu ancak içinde süpermarketler, restoranlar ve hayalet mutfaklar gibi projemizle ilgisi olmayan işletmeler vardı. Bir süpermarketteki paketli gıdanın rafta bozulmasıyla, üniversite yemekhanesindeki sıcak yemeğin artması aynı şey değildir. Bu sebeple 6.428 satırlık alakasız veriyi eledik ve sadece **1 yıllık (360 gün) 1.572 menü kaydından oluşan saf Üniversite Yemekhanesi (`Cafeteria`)** verisini izole ettik.*
 > 
 > **2. Adım: Öznitelik Mühendisliği (Modele Aşçı Aklı Kazandırma)**  
 > *Ham verideki sütunlar modelin derin örüntüleri yakalaması için yetersizdi. Biz veriden:*
